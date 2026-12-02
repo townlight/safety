@@ -17,4 +17,4 @@ Optional workpaper persistence is available with CIVICSAFETY_WORKPAPER_DB_URL. S
 
 License
 
-Code: AGPL-3.0-only, with the TownLight Public Institution Exception for qualifying deployments. See LICENSE and LICENSE-EXCEPTION.md. Documentation: CC BY 4.0 (LICENSE-DOCS).
+Code: Apache-2.0. See LICENSE. Documentation: CC BY 4.0 (LICENSE-DOCS).
