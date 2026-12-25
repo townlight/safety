@@ -47,6 +47,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: {python-version: "3.11"}
-      - run: python -m pip install https://github.com/CivicSuite/civiccore/releases/download/v0.3.0/civiccore-0.3.0-py3-none-any.whl
+      - name: Install pinned core dependency
+        run: python -m pip install "git+https://github.com/townlight/core.git@c1e2bbc9d27ca725f900e447ac6ac61ac5776135"
       - run: python -m pip install -e ".[dev]"
       - run: bash scripts/verify-release.sh

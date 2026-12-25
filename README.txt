@@ -11,7 +11,7 @@ Install:
     python -m pip install -e ".[dev]"
     python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143
 
-Townlight Safety v0.1.1 is pinned to civiccore==0.3.0.
+Townlight Safety v0.1.1 is pinned to townlight-core==1.3.0.dev4.
 
 Optional workpaper persistence is available with CIVICSAFETY_WORKPAPER_DB_URL. Set it to a SQLAlchemy database URL to store generated non-CJI training checklists and PIO drafts for later supervisor/PIO review. If unset, POST endpoints remain stateless and retrieval endpoints return an actionable setup message.
 

@@ -20,7 +20,7 @@ def test_health_reports_civiccore_pin():
         "status": "ok",
         "service": "civicsafety",
         "version": "0.1.1",
-        "civiccore_version": "0.3.0",
+        "civiccore_version": "1.3.0.dev4",
     }
 
 
@@ -28,7 +28,7 @@ def test_public_ui_contains_version_boundaries_and_dependency():
     text = client.get("/civicsafety").text
     assert "Townlight Safety v0.1.1" in text
     assert "No CJI ingestion" in text
-    assert "civiccore==0.3.0" in text
+    assert "townlight-core==1.3.0.dev4" in text
 
 
 def test_api_endpoints_return_deterministic_payloads():

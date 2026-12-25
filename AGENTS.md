@@ -4,7 +4,7 @@
 
 Do not implement CJI ingestion, CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, legal advice, live LLM calls, or public-safety connectors in v0.1.1.
 
-Use `civiccore==0.3.0` and do not import from Townlight Core placeholder packages.
+Use `townlight-core==1.3.0.dev4` and do not import from Townlight Core placeholder packages.
 
 ## CHECK TESTS TWICE RULE (Scott, Dec 10 2026) - every project, every agent, every time
 
