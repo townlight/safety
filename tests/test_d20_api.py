@@ -316,7 +316,84 @@ def test_d20_self_approval_stale_updates_and_active_release_conflict(d20_env) ->
     ] == 2
 
 
+def test_d20_public_item_stays_available_while_newer_draft_exists(d20_env) -> None:
+    created = client.post(
+        "/api/v1/civicsafety/d20/items",
+        json=PUBLIC_INFORMATION,
+        headers=_auth("tok-staff"),
+    ).json()
+    identifier = created["id"]
+    assert (
+        client.post(
+            f"/api/v1/civicsafety/d20/items/{identifier}/approve",
+            json={"expected_revision": 1, "expected_sha256": created["sha256"]},
+            headers=_auth("tok-clerk"),
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/v1/civicsafety/d20/items/{identifier}/publish",
+            json={"expected_revision": 1, "expected_sha256": created["sha256"]},
+            headers=_auth("tok-clerk"),
+        ).status_code
+        == 200
+    )
+    edited = client.post(
+        f"/api/v1/civicsafety/d20/items/{identifier}/edit",
+        json={"expected_revision": 1, "topic": "Updated made-up road closure"},
+        headers=_auth("tok-staff"),
+    ).json()
+    assert edited["revision"] == 2
+    assert edited["status"] == "draft"
+
+    public_list = client.get("/api/v1/civicsafety/d20/public")
+    assert public_list.status_code == 200
+    assert [release["id"] for release in public_list.json()] == [identifier]
+    public = client.get(f"/api/v1/civicsafety/d20/public/{identifier}")
+    assert public.status_code == 200
+    assert public.json()["revision"] == 1
+    assert public.json()["content"]["topic"] == PUBLIC_INFORMATION["topic"]
+    assert (
+        client.get(
+            f"/api/v1/civicsafety/d20/public/{identifier}", params={"revision": 1}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/v1/civicsafety/d20/public/{identifier}", params={"revision": 2}
+        ).status_code
+        == 404
+    )
+
+    assert (
+        client.post(
+            f"/api/v1/civicsafety/d20/items/{identifier}/retract",
+            json={"revision": 1, "reason": "Retracting the published revision."},
+            headers=_auth("tok-clerk"),
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/api/v1/civicsafety/d20/public/{identifier}").status_code == 404
+    )
+    assert client.get("/api/v1/civicsafety/d20/public").json() == []
+
+
 def test_d20_validation_and_role_errors(d20_env) -> None:
+    assert (
+        client.get(
+            "/api/v1/civicsafety/d20/audit/verify", headers=_auth("tok-outsider")
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            "/api/v1/civicsafety/d20/audit/verify", headers=_auth("tok-staff")
+        ).status_code
+        == 200
+    )
     assert (
         client.post(
             "/api/v1/civicsafety/d20/items",

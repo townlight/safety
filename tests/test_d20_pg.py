@@ -174,6 +174,29 @@ def test_pg_lifecycle_public_release_retraction_and_audit(repo) -> None:
     assert repo.verify_audit_chain() == (True, 10)
 
 
+def test_pg_public_release_resolves_active_release_while_newer_draft_exists(repo) -> None:
+    created = repo.create(STAFF, "public_information", **PUBLIC_INFORMATION)
+    identifier = created["id"]
+    repo.approve(CLERK, identifier, 1, created["sha256"])
+    repo.publish(CLERK, identifier, 1, created["sha256"])
+    edited = repo.edit(STAFF, identifier, 1, topic="Updated made-up road closure")
+    assert edited["revision"] == 2
+    assert edited["status"] == "draft"
+
+    assert [release["id"] for release in repo.list_public_releases()] == [identifier]
+    snapshot = repo.public_release(identifier)
+    assert snapshot["revision"] == 1
+    assert snapshot["sha256"] == created["sha256"]
+    assert snapshot["content"]["topic"] == PUBLIC_INFORMATION["topic"]
+    with pytest.raises(NotFound):
+        repo.public_release(identifier, 2)
+
+    repo.retract(CLERK, identifier, 1, "Retracting the published revision.")
+    with pytest.raises(NotFound):
+        repo.public_release(identifier)
+    assert repo.list_public_releases() == []
+
+
 def test_pg_training_and_statistics_public_allowlist(repo) -> None:
     training = repo.create(
         STAFF,

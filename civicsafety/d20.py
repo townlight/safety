@@ -1128,7 +1128,17 @@ class SafetyD20SqliteRepository:
             if item is None:
                 raise NotFound("no approved published public snapshot for this revision")
             if revision is None:
-                revision = int(item["current_revision"])
+                active = conn.execute(
+                    "SELECT revision FROM releases WHERE identifier = ? "
+                    "AND retracted_at IS NULL "
+                    "ORDER BY published_at DESC, revision DESC LIMIT 1",
+                    (identifier,),
+                ).fetchone()
+                if active is None:
+                    raise NotFound(
+                        "no approved published public snapshot for this revision"
+                    )
+                revision = int(active["revision"])
             row = self._revision_row(conn, identifier, revision)
             if row is None:
                 raise NotFound("no approved published public snapshot for this revision")
