@@ -32,6 +32,27 @@ Primary endpoints:
 
 Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores.
 
+### D20 approved public information slice (module-side only)
+
+The D20 slice stores three kinds of non-sensitive records: approved public information, non-sensitive training records, and reviewed aggregate statistics. Every record starts as a draft. A different named approver holding the `police-records-clerk` or `local-admin` role must approve the exact revision and SHA-256; the same person who authored a revision cannot approve it. Publication records a named publisher and target, and only approved, published, non-retracted revisions are returned by the public routes. A named approver can retract a release with a reason. `internal_notes` and training `staff_id` stay private and never appear in public output. Create, edit, approve, publish, and retract each append one hash-chained audit event.
+
+- `POST /api/v1/civicsafety/d20/items` - create a draft (`public_information`, `training_record`, or `aggregate_statistics`).
+- `GET /api/v1/civicsafety/d20/items` and `GET /api/v1/civicsafety/d20/items/{id}` - staff view (optional `?revision=`).
+- `POST /api/v1/civicsafety/d20/items/{id}/edit` - append a new draft revision using `expected_revision`.
+- `POST /api/v1/civicsafety/d20/items/{id}/approve` - named approver approves an exact `expected_revision` and `expected_sha256`.
+- `POST /api/v1/civicsafety/d20/items/{id}/publish` - named approver publishes an approved revision.
+- `POST /api/v1/civicsafety/d20/items/{id}/retract` - named approver retracts a release with a `reason`.
+- `GET /api/v1/civicsafety/d20/items/{id}/audit` and `GET /api/v1/civicsafety/d20/audit/verify` - staff or `read-only-auditor` audit trail and chain verification.
+- `GET /api/v1/civicsafety/d20/public` and `GET /api/v1/civicsafety/d20/public/{id}` - public approved snapshots (no auth).
+
+Storage and identity are environment variables:
+
+- `CIVICSAFETY_D20_DB_URL` - PostgreSQL URL; requires Townlight Core migrations through head (`townlight_core.migrations.runner.upgrade_to_head`) plus `civicsafety.d20_pg.ensure_safety_schema`. Uses Core's shared `source_approval` tables under `scope_id="safety-d20"` and companion `civicsafety_d20_*` tables, including an append-only audit table.
+- `CIVICSAFETY_D20_SQLITE_PATH` - local SQLite D20 store used when no PostgreSQL URL is set. `civicsafety.migrate_sqlite_to_pg.migrate(sqlite_path, engine)` copies it into PostgreSQL idempotently.
+- `CIVICSAFETY_D20_PRINCIPALS` - JSON object mapping bearer tokens to `{"actor_id", "display_name", "roles"}` for module-side staff auth until spine S1 injects host identity. Unset means staff routes return an actionable 503; missing or unknown tokens return 401; tokens are never logged.
+
+This slice is not wired into the Windows host or any staff screen, has no installer or released product, and does not add CJI, CAD/RMS, dispatch, police records, case management, Maps (D37), or live LLM/AI calls.
+
 ## Architecture
 
 ![Townlight Safety architecture](docs/architecture-civicsafety.svg)
