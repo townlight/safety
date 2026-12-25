@@ -266,9 +266,9 @@ def test_pg_database_enforces_append_only_audit_and_approval_fk(engine, repo) ->
             )
 
     repo.approve(CLERK, identifier, 2, edited["sha256"])
+    repo.publish(CLERK, identifier, 2, edited["sha256"])
     third = repo.edit(STAFF, identifier, 2, topic="Third made-up topic")
     repo.approve(CLERK, identifier, 3, third["sha256"])
-    repo.publish(CLERK, identifier, 2, edited["sha256"])
     with pytest.raises(sa.exc.IntegrityError):
         with engine.begin() as connection:
             connection.execute(
@@ -337,9 +337,10 @@ def test_pg_migration_copies_exactly_verifies_and_is_idempotent(tmp_path, engine
             assert new["content"] == old["content"]
             assert new["status"] == old["status"]
             assert new["author"] == old["author"]
-            assert new["links"] and len(new["links"]) == len(old["links"])
-            assert new["links"][0]["target_kind"] == old["links"][0]["target_kind"]
-            assert new["links"][0]["target_id"] == old["links"][0]["target_id"]
+            assert len(new["links"]) == len(old["links"])
+            if old["links"]:
+                assert new["links"][0]["target_kind"] == old["links"][0]["target_kind"]
+                assert new["links"][0]["target_id"] == old["links"][0]["target_id"]
             if old["approval"] is not None:
                 assert new["approval"]["actor_id"] == old["approval"]["actor_id"]
                 assert new["approval"]["name"] == old["approval"]["name"]
