@@ -203,8 +203,35 @@ def test_approval_requires_exact_revision_and_sha_and_releases_are_unique(
 
     republished = repo.publish(ADMIN, identifier, 4, fourth["sha256"])
     assert republished["status"] == "published"
+    assert repo.public_release(identifier)["revision"] == 4
     assert [snapshot["revision"] for snapshot in repo.list_public_releases()] == [4]
     assert repo.verify_audit_chain() == (True, 10)
+
+
+def test_public_release_resolves_active_release_while_newer_draft_exists(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    created = repo.create(STAFF, "public_information", **PUBLIC_INFORMATION)
+    identifier = created["id"]
+    repo.approve(CLERK, identifier, 1, created["sha256"])
+    repo.publish(CLERK, identifier, 1, created["sha256"])
+    edited = repo.edit(STAFF, identifier, 1, topic="Updated made-up road closure")
+    assert edited["revision"] == 2
+    assert edited["status"] == "draft"
+
+    assert [release["id"] for release in repo.list_public_releases()] == [identifier]
+    snapshot = repo.public_release(identifier)
+    assert snapshot["revision"] == 1
+    assert snapshot["sha256"] == created["sha256"]
+    assert snapshot["content"]["topic"] == PUBLIC_INFORMATION["topic"]
+    with pytest.raises(NotFound):
+        repo.public_release(identifier, 2)
+
+    repo.retract(CLERK, identifier, 1, "Retracting the published revision.")
+    with pytest.raises(NotFound):
+        repo.public_release(identifier)
+    assert repo.list_public_releases() == []
 
 
 def test_training_and_statistics_allowlists_and_input_validation(tmp_path: Path) -> None:

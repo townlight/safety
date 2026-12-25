@@ -823,7 +823,20 @@ class SafetyD20PgRepository:
             if item is None:
                 raise NotFound("no approved published public snapshot for this revision")
             if revision is None:
-                revision = int(item["current_revision"])
+                active = conn.execute(
+                    text(
+                        "SELECT revision FROM civicsafety_d20_releases "
+                        "WHERE scope_id = :scope_id AND identifier = :identifier "
+                        "AND retracted_at IS NULL "
+                        "ORDER BY published_at DESC, revision DESC LIMIT 1"
+                    ),
+                    {"scope_id": self.scope_id, "identifier": identifier},
+                ).first()
+                if active is None:
+                    raise NotFound(
+                        "no approved published public snapshot for this revision"
+                    )
+                revision = int(active[0])
             row = self._revision_row(conn, identifier, revision)
             if row is None:
                 raise NotFound("no approved published public snapshot for this revision")

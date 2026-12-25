@@ -39,6 +39,7 @@ from civicsafety.d20 import (
     SafetyD20SqliteRepository,
     SafetyPrincipal,
     Unauthorized,
+    require_audit_reader,
 )
 from civicsafety.d20_pg import SafetyD20PgRepository
 
@@ -453,9 +454,14 @@ def item_audit_trail(
 def verify_audit(
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    _principal(authorization)
+    principal = _principal(authorization)
     repository = _d20_storage()
-    valid, events = _call(lambda: repository.verify_audit_chain())
+
+    def run() -> tuple[bool, int]:
+        require_audit_reader(principal)
+        return repository.verify_audit_chain()
+
+    valid, events = _call(run)
     return {"valid": valid, "events": events}
 
 
