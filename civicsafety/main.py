@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from civicsafety import __version__
+from civicsafety.d20_api import router as d20_router
 from civicsafety.persistence import SafetyWorkpaperRepository, StoredPioDraft, StoredTrainingChecklist
 from civicsafety.pio import draft_public_information_update
 from civicsafety.policy import SafetyPolicySource, answer_policy_question
@@ -23,6 +24,8 @@ app = FastAPI(
 
 _workpaper_repository: SafetyWorkpaperRepository | None = None
 _workpaper_db_url: str | None = None
+
+app.include_router(d20_router)
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon() -> Response:

@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Module-side D20 slice for approved public information, non-sensitive training records, and reviewed aggregate statistics.
+  - SQLite store (`civicsafety.d20`) and PostgreSQL store (`civicsafety.d20_pg`) on Townlight Core's shared `source_approval` tables under `scope_id="safety-d20"` with companion `civicsafety_d20_items`, `civicsafety_d20_releases`, and append-only `civicsafety_d20_audit_events` tables.
+  - Idempotent SQLite-to-PostgreSQL migration (`civicsafety.migrate_sqlite_to_pg.migrate`) that copies revisions, approvals, links, releases, and audit events without recomputing digests or hashes.
+  - Named-approver publication: a different named approver must approve the exact revision and SHA-256; self-approval is prohibited; drafts, approval-only revisions, retracted releases, `internal_notes`, and training `staff_id` never appear in public output.
+  - Hash-chained audit events for create, edit, approve, publish, and retract using `townlight_core.audit`; PostgreSQL rejects UPDATE and DELETE on the Safety audit table.
+  - FastAPI router at `/api/v1/civicsafety/d20` with module-side bearer principals (`CIVICSAFETY_D20_PRINCIPALS`) and storage via `CIVICSAFETY_D20_DB_URL` or `CIVICSAFETY_D20_SQLITE_PATH`; public routes serve approved snapshots without auth.
+  - PostgreSQL integration tests using `TOWNLIGHT_SAFETY_TEST_PG_URL` or a testcontainers PostgreSQL container, skipping cleanly when neither is available.
+- This slice is module-side only: no Windows host wiring, staff screens, installer, Maps (D37), case management, police records, CAD/RMS, dispatch, CJI ingestion, or live LLM/AI calls.
+
 ## [0.1.1] - 2026-04-28
 
 License note: versions already released keep the license they shipped with (AGPL-3.0-only); new versions are Apache-2.0 for code and CC BY 4.0 for documents.
