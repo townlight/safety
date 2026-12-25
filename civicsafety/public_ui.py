@@ -41,7 +41,7 @@ def render_public_lookup_page() -> str:
   <section class="panel">
     <h2>Architecture</h2>
     <p><strong>Staff request</strong> -> Townlight Safety deterministic API -> Townlight Core foundation. Sensitive public-safety connectors are future isolated adapters, not v0.1.1 paths.</p>
-    <p>Dependency: <code>civiccore==0.3.0</code>. Repo: <a href="https://github.com/townlight/safety">CivicSuite/civicsafety</a>.</p>
+    <p>Dependency: <code>townlight-core==1.3.0.dev4</code>. Repo: <a href="https://github.com/townlight/safety">CivicSuite/civicsafety</a>.</p>
   </section>
 </main>
 </body>

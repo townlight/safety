@@ -4,4 +4,4 @@ For staff: use Townlight Safety to draft cited non-CJIS policy/SOP answers, prep
 
 Boundaries: Townlight Safety does not ingest CJI, connect to CAD/RMS, support dispatch, investigate cases, drive enforcement, manage evidence, provide legal advice, or replace public-safety systems of record.
 
-For IT: install with python -m pip install -e ".[dev]" and run with python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143. Depends on civiccore==0.3.0. Optional persistence is controlled by CIVICSAFETY_WORKPAPER_DB_URL and is only for non-CJI administrative training/PIO workpapers.
+For IT: install with python -m pip install -e ".[dev]" and run with python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143. Depends on townlight-core==1.3.0.dev4. Optional persistence is controlled by CIVICSAFETY_WORKPAPER_DB_URL and is only for non-CJI administrative training/PIO workpapers.
