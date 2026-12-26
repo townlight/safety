@@ -198,6 +198,23 @@ def test_pg_public_release_resolves_active_release_while_newer_draft_exists(repo
 
 
 def test_pg_training_and_statistics_public_allowlist(repo) -> None:
+    with pytest.raises(InvalidInput) as training_refusal:
+        repo.create(
+            STAFF,
+            "training_record",
+            staff_id="EMP-FICTIONAL-1",
+            topics=["Made-up criminal-history note"],
+        )
+    assert str(training_refusal.value).startswith("CJI is excluded:")
+    with pytest.raises(InvalidInput) as stats_refusal:
+        repo.create(
+            STAFF,
+            "aggregate_statistics",
+            statistics=[{"label": "Made-up case identifier ABC-123", "count": 2}],
+        )
+    assert str(stats_refusal.value).startswith("CJI is excluded:")
+    assert repo.list_items(STAFF) == []
+
     training = repo.create(
         STAFF,
         "training_record",

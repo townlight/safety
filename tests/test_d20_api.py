@@ -117,6 +117,42 @@ def test_d20_storage_and_identity_must_be_configured(monkeypatch, tmp_path) -> N
         _dispose_d20_repository()
 
 
+def test_d20_cji_like_training_and_aggregate_are_refused(d20_env) -> None:
+    training = client.post(
+        "/api/v1/civicsafety/d20/items",
+        json={
+            "kind": "training_record",
+            "staff_id": "EMP-FICTIONAL-1",
+            "topics": ["Made-up criminal-history note"],
+        },
+        headers=_auth("tok-staff"),
+    )
+    assert training.status_code == 422
+    assert training.json()["detail"]["message"].startswith("CJI is excluded:")
+    assert "training record topic 1" in training.json()["detail"]["message"]
+
+    stats = client.post(
+        "/api/v1/civicsafety/d20/items",
+        json={
+            "kind": "aggregate_statistics",
+            "statistics": [{"label": "Made-up case identifier ABC-123", "count": 2}],
+        },
+        headers=_auth("tok-staff"),
+    )
+    assert stats.status_code == 422
+    assert stats.json()["detail"]["message"].startswith("CJI is excluded:")
+    assert "aggregate statistic label 1" in stats.json()["detail"]["message"]
+
+    assert (
+        client.get("/api/v1/civicsafety/d20/items", headers=_auth("tok-staff")).json()
+        == []
+    )
+    verify = client.get(
+        "/api/v1/civicsafety/d20/audit/verify", headers=_auth("tok-staff")
+    )
+    assert verify.json() == {"valid": True, "events": 0}
+
+
 def test_d20_staff_and_public_flow(d20_env) -> None:
     created = client.post(
         "/api/v1/civicsafety/d20/items",

@@ -39,6 +39,7 @@ from townlight_core.source_approval import (
     ensure_approval_allowed,
 )
 
+from civicsafety.cji import ensure_no_cji_like_content
 from civicsafety.pio import draft_public_information_update
 from civicsafety.stats import PublicSafetyStatistic, summarize_public_statistics
 from civicsafety.training import build_training_checklist
@@ -167,6 +168,10 @@ def normalize_fields(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
             raise InvalidInput("topics is required")
         staff_id = _text(fields["staff_id"], "staff_id", 128)
         topics = _text_list(fields["topics"], "topics", item_max=MAX_TEXT)
+        ensure_no_cji_like_content(staff_id, "training record staff_id")
+        for index, topic in enumerate(topics, start=1):
+            ensure_no_cji_like_content(topic, f"training record topic {index}")
+        ensure_no_cji_like_content(internal_notes, "training record internal notes")
         checklist = build_training_checklist(staff_id, topics)
         return {
             "staff_id": staff_id,
@@ -181,7 +186,7 @@ def normalize_fields(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw_statistics, list) or not 1 <= len(raw_statistics) <= MAX_LIST_ITEMS:
         raise InvalidInput(f"statistics must be a list of 1 to {MAX_LIST_ITEMS} entries")
     statistics: list[PublicSafetyStatistic] = []
-    for entry in raw_statistics:
+    for index, entry in enumerate(raw_statistics, start=1):
         if not isinstance(entry, dict):
             raise InvalidInput("each statistic must be an object with label and count")
         unknown_entry = set(entry) - {"label", "count"}
@@ -189,12 +194,15 @@ def normalize_fields(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
             raise InvalidInput(f"unknown statistic fields: {', '.join(sorted(unknown_entry))}")
         if "label" not in entry or "count" not in entry:
             raise InvalidInput("each statistic requires label and count")
+        label = _text(entry["label"], "label", MAX_TEXT)
+        ensure_no_cji_like_content(label, f"aggregate statistic label {index}")
         statistics.append(
             PublicSafetyStatistic(
-                label=_text(entry["label"], "label", MAX_TEXT),
+                label=label,
                 count=_non_negative_int(entry["count"], "count"),
             )
         )
+    ensure_no_cji_like_content(internal_notes, "aggregate statistics internal notes")
     summary = summarize_public_statistics(statistics)
     return {
         "statistics": [{"label": item.label, "count": item.count} for item in summary.statistics],

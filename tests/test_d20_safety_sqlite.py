@@ -324,6 +324,95 @@ def test_training_and_statistics_allowlists_and_input_validation(tmp_path: Path)
         )
 
 
+def test_cji_like_content_is_refused_for_training_and_aggregate_statistics(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    refused_cases = [
+        (
+            "training_record",
+            {
+                "staff_id": "EMP-FICTIONAL-1",
+                "topics": ["Made-up criminal-history note"],
+            },
+        ),
+        (
+            "training_record",
+            {
+                "staff_id": "CASE-2026-0142",
+                "topics": ["Open records basics"],
+            },
+        ),
+        (
+            "training_record",
+            {
+                "staff_id": "EMP-FICTIONAL-2",
+                "topics": ["De-escalation refresher"],
+                "internal_notes": "Made-up case identifier ABC-123",
+            },
+        ),
+        (
+            "aggregate_statistics",
+            {
+                "statistics": [
+                    {"label": "Made-up criminal-history checks", "count": 3},
+                ],
+            },
+        ),
+        (
+            "aggregate_statistics",
+            {
+                "statistics": [{"label": "Made-up calls reviewed", "count": 4}],
+                "internal_notes": "Made-up SSN 000-00-0000",
+            },
+        ),
+    ]
+    for kind, fields in refused_cases:
+        with pytest.raises(InvalidInput) as caught:
+            repo.create(STAFF, kind, **fields)
+        assert str(caught.value).startswith("CJI is excluded:")
+        assert "criminal-justice-information-like" in str(caught.value)
+    assert repo.list_items(STAFF) == []
+    assert repo.verify_audit_chain() == (True, 0)
+
+    allowed_training = repo.create(
+        STAFF,
+        "training_record",
+        staff_id="EMP-FICTIONAL-7",
+        topics=["Open records basics", "De-escalation refresher"],
+        internal_notes="Made-up internal note.",
+    )
+    allowed_stats = repo.create(
+        STAFF,
+        "aggregate_statistics",
+        statistics=[
+            {"label": "Made-up calls reviewed", "count": 12},
+            {"label": "Made-up training sessions 2026", "count": 3},
+        ],
+        internal_notes="Made-up stats note.",
+    )
+    with pytest.raises(InvalidInput) as training_edit:
+        repo.edit(
+            STAFF,
+            allowed_training["id"],
+            1,
+            topics=["Made-up case identifier ABC-123"],
+        )
+    assert "training record topic 1" in str(training_edit.value)
+    with pytest.raises(InvalidInput) as stats_edit:
+        repo.edit(
+            STAFF,
+            allowed_stats["id"],
+            1,
+            statistics=[{"label": "Case 2026-0142 arrests", "count": 2}],
+        )
+    assert "aggregate statistic label 1" in str(stats_edit.value)
+    assert repo.get(STAFF, allowed_training["id"])["revision"] == 1
+    assert repo.get(STAFF, allowed_stats["id"])["revision"] == 1
+    assert len(repo.list_items(STAFF)) == 2
+    assert repo.verify_audit_chain() == (True, 2)
+
+
 def test_audit_tampering_is_detected_and_store_reopens(tmp_path: Path) -> None:
     db_path = tmp_path / "d20.sqlite3"
     repo = SafetyD20SqliteRepository(db_path)
