@@ -1,4 +1,4 @@
-> **Parked foundation — outside the released Windows suite.** This repository contains exploratory/support code, not a completed Townlight product. It is not installed or supported by Windows 1.8.1.1. Historical examples, package names and dependency pins below describe this foundation and must not be used as current suite installation instructions. Use the [released Windows suite, current modules and acceptance limits](https://townlight.github.io/versions.html).
+> **Unpublished candidate — included in Townlight for Windows 1.13.0.3.** Townlight Safety 0.1.1 is an unpublished `inspections-preview` candidate included in Windows 1.13.0.3 (not in Windows 1.13.0.2). It has no standalone release, is not police records, and Safety backup and restore proof on the installed product is pending. It excludes criminal-justice information (CJI), CAD/RMS, dispatch, case management and Maps, and makes no live AI or LLM calls. The module-side details, package names and dependency pins below describe the Safety module itself; for the Windows suite, see the [Windows Safety guide](https://github.com/townlight/townlight/blob/main/docs/windows-safety.md) and the [released Windows suite, current modules and acceptance limits](https://townlight.github.io/versions.html).
 
 <a id="civicsafety"></a>
 
@@ -28,7 +28,7 @@ This repository now includes the first module-side D20 slice for approved public
 - Endpoints under `/api/v1/civicsafety/d20`: staff `POST /items`, `GET /items`, `GET /items/{id}`, `POST /items/{id}/edit`, `POST /items/{id}/approve`, `POST /items/{id}/publish`, `POST /items/{id}/retract`, `GET /items/{id}/audit`, `GET /audit/verify`; public `GET /public` and `GET /public/{id}` (no auth, approved published snapshots only).
 - PostgreSQL tests use `TOWNLIGHT_SAFETY_TEST_PG_URL` or a testcontainers PostgreSQL container, and skip with one clear reason when neither is available (no Docker locally).
 
-Limits: this is a module-side slice only. It is not wired into the Windows host or staff screens, there is no installer or released product, and Maps (D37), case management, police records, CAD/RMS, dispatch, CJI ingestion, and live LLM/AI calls remain out of scope.
+Limits: the D20 slice is the Safety module-side store for approved public information, training records and aggregate statistics. In Windows 1.13.0.3 it is included as an unpublished `inspections-preview` candidate; it has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and Maps (D37), case management, CAD/RMS, dispatch, CJI ingestion, and live LLM/AI calls remain out of scope.
 
 ## License
 
