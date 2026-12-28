@@ -8,7 +8,7 @@ Use `townlight-core==1.3.0.dev4` and do not import from Townlight Core placehold
 
 ## D20 slice boundaries
 
-- D20 covers approved public information, non-sensitive training records, and reviewed aggregate statistics only. It stays module-side: no Windows host wiring, staff screens, installer, Maps (D37), case management, police records, CAD/RMS, dispatch, CJI, or live LLM/AI calls.
+- D20 covers approved public information, non-sensitive training records, and reviewed aggregate statistics only. In Windows 1.13.0.3 the Windows host wires the D20 slice as an unpublished `inspections-preview` candidate with a staff screen in the signed installer build; it has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and Maps (D37), case management, CAD/RMS, dispatch, CJI, or live LLM/AI calls remain out of scope.
 - Every published revision requires a different named approver bound to its exact revision and SHA-256; self-approval is prohibited. Public output uses allowlists and never includes `internal_notes` or training `staff_id`.
 - State changes append hash-chained audit events using `townlight_core.audit`; the PostgreSQL `civicsafety_d20_audit_events` table rejects UPDATE and DELETE.
 - PostgreSQL storage uses Core's shared `source_approval` tables under `scope_id="safety-d20"` plus `civicsafety_d20_*` companion tables. Run Core migrations through head and `civicsafety.d20_pg.ensure_safety_schema` before use.

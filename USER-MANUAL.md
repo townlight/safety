@@ -32,7 +32,7 @@ Primary endpoints:
 
 Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores.
 
-### D20 approved public information slice (module-side only)
+### D20 approved public information slice
 
 The D20 slice stores three kinds of non-sensitive records: approved public information, non-sensitive training records, and reviewed aggregate statistics. Every record starts as a draft. A different named approver holding the `police-records-clerk` or `local-admin` role must approve the exact revision and SHA-256; the same person who authored a revision cannot approve it. Publication records a named publisher and target, and only approved, published, non-retracted revisions are returned by the public routes. A named approver can retract a release with a reason. `internal_notes` and training `staff_id` stay private and never appear in public output. Training-record and aggregate-statistics inputs that look like CJI (explicit CJI/criminal-history or case-identifier terms, record-system names, or personal identifiers) are refused on save with a `CJI is excluded: ...` message and nothing is stored or audited; this is a conservative refusal rule, not a full CJI classifier. Create, edit, approve, publish, and retract each append one hash-chained audit event.
 
@@ -51,7 +51,7 @@ Storage and identity are environment variables:
 - `CIVICSAFETY_D20_SQLITE_PATH` - local SQLite D20 store used when no PostgreSQL URL is set. `civicsafety.migrate_sqlite_to_pg.migrate(sqlite_path, engine)` copies it into PostgreSQL idempotently.
 - `CIVICSAFETY_D20_PRINCIPALS` - JSON object mapping bearer tokens to `{"actor_id", "display_name", "roles"}` for module-side staff auth until spine S1 injects host identity. Unset means staff routes return an actionable 503; missing or unknown tokens return 401; tokens are never logged.
 
-This slice is not wired into the Windows host or any staff screen, has no installer or released product, and does not add CJI, CAD/RMS, dispatch, police records, case management, Maps (D37), or live LLM/AI calls.
+In Windows 1.13.0.3 this slice is wired into the `inspections-preview` build of the signed Windows installer as an unpublished candidate, with a staff screen in the Windows host. It is not in Windows 1.13.0.2, has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and it does not add CJI, CAD/RMS, dispatch, case management, Maps (D37), or live LLM/AI calls.
 
 ## Architecture
 

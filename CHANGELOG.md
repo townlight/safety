@@ -11,7 +11,7 @@
   - Hash-chained audit events for create, edit, approve, publish, and retract using `townlight_core.audit`; PostgreSQL rejects UPDATE and DELETE on the Safety audit table.
   - FastAPI router at `/api/v1/civicsafety/d20` with module-side bearer principals (`CIVICSAFETY_D20_PRINCIPALS`) and storage via `CIVICSAFETY_D20_DB_URL` or `CIVICSAFETY_D20_SQLITE_PATH`; public routes serve approved snapshots without auth.
   - PostgreSQL integration tests using `TOWNLIGHT_SAFETY_TEST_PG_URL` or a testcontainers PostgreSQL container, skipping cleanly when neither is available.
-- This slice is module-side only: no Windows host wiring, staff screens, installer, Maps (D37), case management, police records, CAD/RMS, dispatch, CJI ingestion, or live LLM/AI calls.
+- In Windows 1.13.0.3 the Windows host wires this slice as an unpublished `inspections-preview` candidate with a staff screen in the signed installer build; it has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and Maps (D37), case management, CAD/RMS, dispatch, CJI ingestion, or live LLM/AI calls remain out of scope.
 
 ## [0.1.1] - 2026-04-28
 

@@ -19,7 +19,7 @@ Townlight Safety v0.1.1 is pinned to `townlight-core==1.3.0.dev4`.
 
 Optional workpaper persistence is available with `CIVICSAFETY_WORKPAPER_DB_URL`. Set it to a SQLAlchemy database URL to store generated non-CJI training checklists and PIO drafts for later supervisor/PIO review. If unset, POST endpoints remain stateless and retrieval endpoints return an actionable setup message.
 
-## D20 slice (module-side only)
+## D20 slice
 
 This repository now includes the first module-side D20 slice for approved public information, non-sensitive training records, and reviewed aggregate statistics. Each record is a draft until a different named approver (police records clerk or local admin) approves one exact revision and its SHA-256; only an approved revision with a named publication receipt can appear in the public output, and a named retraction hides it again. Drafts, approvals without publication, private `internal_notes`, and training `staff_id` never appear publicly. Training-record and aggregate-statistics inputs that look like CJI (explicit CJI/criminal-history or case-identifier terms, record-system names, or personal identifiers) are refused on save with a `CJI is excluded: ...` message and nothing is stored or audited; this is a conservative refusal rule, not a full CJI classifier. Every state change appends a hash-chained audit event using Townlight Core audit primitives.
 
