@@ -4,7 +4,7 @@
 
 Do not implement CJI ingestion, CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, legal advice, live LLM calls, or public-safety connectors in v0.1.1.
 
-Use `townlight-core==1.3.0.dev4` and do not import from Townlight Core placeholder packages.
+Use `townlight-core==1.3.0.dev6` and do not import from Townlight Core placeholder packages.
 
 ## D20 slice boundaries
 
@@ -13,6 +13,10 @@ Use `townlight-core==1.3.0.dev4` and do not import from Townlight Core placehold
 - State changes append hash-chained audit events using `townlight_core.audit`; the PostgreSQL `civicsafety_d20_audit_events` table rejects UPDATE and DELETE.
 - PostgreSQL storage uses Core's shared `source_approval` tables under `scope_id="safety-d20"` plus `civicsafety_d20_*` companion tables. Run Core migrations through head and `civicsafety.d20_pg.ensure_safety_schema` before use.
 - PostgreSQL tests use `TOWNLIGHT_SAFETY_TEST_PG_URL` or testcontainers, and skip cleanly when neither is available locally. Trace PG tests carefully against both the SQLite store and the PostgreSQL SQL before relying on CI.
+
+## Agent-Ready wiring
+
+Agent-Ready wiring lives in `civicsafety/agent_ready.py` (mounted at the end of `civicsafety/main.py`). Keep `install-manifest.json`, `docs/AGENT-API.md`, and the generated `docs/llms.txt` in sync with the runtime routes, policy environment variables (`CIVICSAFETY_*`), and staff-key gates. All four persisted training-checklist and PIO-draft routes keep the conditional staff-key dependency (`CIVICSAFETY_STAFF_API_KEY`, `X-CivicSafety-Staff-Key`, `X-CivicSafety-Role: staff`) when `CIVICSAFETY_WORKPAPER_DB_URL` is configured; without the database variable the POST routes remain stateless and public and the GET routes return `503` persistence guidance. D20 staff routes stay human-only with `CIVICSAFETY_D20_PRINCIPALS` bearer tokens; D20 public routes are public routes under the public-agent policy and rate limit. Agent Bearer tokens must stay blocked on the persisted safety workpaper routes, D20 staff routes, operator controls, and API docs.
 
 ## CHECK TESTS TWICE RULE (Scott, Dec 10 2026) - every project, every agent, every time
 

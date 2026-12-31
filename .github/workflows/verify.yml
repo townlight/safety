@@ -44,10 +44,45 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: {python-version: "3.11"}
       - name: Install pinned core dependency
-        run: python -m pip install "git+https://github.com/townlight/core.git@c1e2bbc9d27ca725f900e447ac6ac61ac5776135"
+        run: python -m pip install "git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1"
       - run: python -m pip install -e ".[dev]"
       - run: bash scripts/verify-release.sh
+
+  agent-manifest:
+    name: Agent-Ready manifest and discovery checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: forkcommons/.github
+          ref: d19712e080be0fdafe169c5abd9ee7ce59a8fe7a
+          path: .forkcommons-standard
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: townlight/core
+          ref: 90b54c3c56205173c70246b195e1f9bd1f5bd2a1
+          path: .ci-core
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Install exact Core candidate
+        run: python -m pip install --disable-pip-version-check .ci-core
+      - name: Install package and test dependencies
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Validate install-manifest.json
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          python .forkcommons-standard/tools/forkcommons-agent-check/agent_check.py verify-manifest install-manifest.json
+          python -c "import json, jsonschema; s=json.load(open('.forkcommons-standard/schemas/install-manifest.v1.schema.json')); d=json.load(open('install-manifest.json')); jsonschema.Draft202012Validator(s).validate(d); print('Draft 2020-12 schema PASS')"
+      - name: Agent-Ready regression tests
+        env:
+          CIVICSAFETY_TESTING: "1"
+        run: python -m pytest tests/test_agent_ready.py -q

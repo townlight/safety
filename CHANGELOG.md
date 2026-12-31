@@ -12,6 +12,16 @@
   - FastAPI router at `/api/v1/civicsafety/d20` with module-side bearer principals (`CIVICSAFETY_D20_PRINCIPALS`) and storage via `CIVICSAFETY_D20_DB_URL` or `CIVICSAFETY_D20_SQLITE_PATH`; public routes serve approved snapshots without auth.
   - PostgreSQL integration tests using `TOWNLIGHT_SAFETY_TEST_PG_URL` or a testcontainers PostgreSQL container, skipping cleanly when neither is available.
 - In Windows 1.13.0.3 the Windows host wires this slice as an unpublished `inspections-preview` candidate with a staff screen in the signed installer build; it has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and Maps (D37), case management, CAD/RMS, dispatch, CJI ingestion, or live LLM/AI calls remain out of scope.
+- ForkCommons Agent-Ready Standard v1.0 surface on unreleased main: `install-manifest.json`, `docs/AGENT-API.md`, `docs/llms.txt`, `/robots.txt`, `/api/v1/public/openapi.json`, and operator-gated `/api/v1/agent/mcp`.
+- Staff-key protection for persisted training-checklist and PIO-draft workpaper routes when `CIVICSAFETY_WORKPAPER_DB_URL` is configured (`CIVICSAFETY_STAFF_API_KEY` with `X-CivicSafety-Staff-Key` and `X-CivicSafety-Role` headers).
+- Human-only gate metadata for D20 staff routes (`CIVICSAFETY_D20_PRINCIPALS` bearer principals) and the persisted workpaper routes.
+
+### Changed
+
+- Bumped the Townlight Core pin to `townlight-core==1.3.0.dev6` and raised the FastAPI lower bound to `fastapi>=0.135.0,<1.0.0`.
+- Pinned GitHub Actions in `verify.yml` to commit SHAs and added an `agent-manifest` CI job that validates `install-manifest.json` and runs the Agent-Ready regression tests.
+- Updated README, user manual, architecture docs, landing page, and `AGENTS.md` for the Agent-Ready surface and current Core pin.
+- Removed the hardcoded WindowsApps Python fallback from `scripts/verify-release.sh`.
 
 ## [0.1.1] - 2026-04-28
 

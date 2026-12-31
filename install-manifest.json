@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "product": "Townlight Safety",
+  "summary": "Non-CJIS public-safety administrative support foundation for Townlight.",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "homepage": "https://townlight.org/products/safety/",
+  "repository": "https://github.com/townlight/safety",
+  "agent_readiness_level": 0,
+  "unreleased_main_level": 3,
+  "platforms": [
+    {
+      "os": "cross-platform",
+      "arch": "any",
+      "install_kind": "source",
+      "signature_note": "Unpublished inspections-preview candidate included in the signed Windows 1.13.0.3 MSI; no standalone installer or release. Module-side development installs from source with pip.",
+      "silent_install": "python -m pip install -e \".[dev]\"",
+      "headless_bootstrap": "python -m pip install -e \".[dev]\""
+    }
+  ],
+  "health_endpoints": [
+    "/health"
+  ],
+  "doctor_command": null,
+  "public_endpoints": {
+    "robots_txt": "/robots.txt",
+    "llms_txt": "/llms.txt",
+    "openapi_public": "/api/v1/public/openapi.json",
+    "api_base": "/api/v1/public",
+    "mcp_public": null,
+    "mcp_agent": "/api/v1/agent/mcp"
+  },
+  "operator_controls": {
+    "public_agents_default": true,
+    "ai_training_default": false,
+    "delegated_agents_default": false,
+    "token_auth": "scoped-bearer",
+    "policy_endpoints": [
+      "/api/v1/agent/policy"
+    ],
+    "audit_endpoint": "/api/v1/agent/audit"
+  },
+  "human_only_gates": [
+    "Persisted safety workpaper routes (POST /api/v1/civicsafety/training-checklist, GET /api/v1/civicsafety/training-checklist/{checklist_id}, POST /api/v1/civicsafety/pio-draft, GET /api/v1/civicsafety/pio-draft/{draft_id}): agent tokens are blocked on all four; when CIVICSAFETY_WORKPAPER_DB_URL is configured, all four routes require the X-CivicSafety-Staff-Key staff key (CIVICSAFETY_STAFF_API_KEY) with X-CivicSafety-Role: staff",
+    "D20 staff routes (/api/v1/civicsafety/d20/items, /api/v1/civicsafety/d20/items/{identifier}, /api/v1/civicsafety/d20/audit/verify, and their edit, approve, publish, retract, and audit sub-routes): agent tokens blocked; D20 staff identity uses CIVICSAFETY_D20_PRINCIPALS bearer tokens (unset returns 503, missing or unknown token returns 401)",
+    "Agent Access policy, token, and audit administration (/api/v1/agent/policy, /api/v1/agent/tokens, /api/v1/agent/audit); requires the X-CivicSafety-Staff-Key staff key (CIVICSAFETY_STAFF_API_KEY) with X-CivicSafety-Role: staff",
+    "API docs (/openapi.json, /docs, /redoc, /favicon.ico, /docs/oauth2-redirect); agent tokens blocked"
+  ]
+}

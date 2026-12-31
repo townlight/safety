@@ -9,6 +9,10 @@ from civicsafety.persistence import SafetyWorkpaperRepository
 
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-CivicSafety-Staff-Key": "test-only-key",
+    "X-CivicSafety-Role": "staff",
+}
 
 
 def test_repository_persists_training_and_pio(tmp_path: Path) -> None:
@@ -28,21 +32,29 @@ def test_repository_persists_training_and_pio(tmp_path: Path) -> None:
 def test_safety_persistence_api_round_trip(monkeypatch, tmp_path: Path) -> None:
     db_path = tmp_path / "civicsafety-api.db"
     monkeypatch.setenv("CIVICSAFETY_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}")
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
     _dispose_workpaper_repository()
     checklist = client.post(
         "/api/v1/civicsafety/training-checklist",
+        headers=STAFF_HEADERS,
         json={"staff_id": "staff-1", "topics": ["SOP"]},
     )
     fetched_checklist = client.get(
-        f"/api/v1/civicsafety/training-checklist/{checklist.json()['checklist_id']}"
+        f"/api/v1/civicsafety/training-checklist/{checklist.json()['checklist_id']}",
+        headers=STAFF_HEADERS,
     )
     draft = client.post(
         "/api/v1/civicsafety/pio-draft",
+        headers=STAFF_HEADERS,
         json={"topic": "road closure", "facts": ["main street closed"]},
     )
-    fetched_draft = client.get(f"/api/v1/civicsafety/pio-draft/{draft.json()['draft_id']}")
+    fetched_draft = client.get(
+        f"/api/v1/civicsafety/pio-draft/{draft.json()['draft_id']}",
+        headers=STAFF_HEADERS,
+    )
     _dispose_workpaper_repository()
     monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+    monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
 
     assert fetched_checklist.status_code == 200
     assert fetched_checklist.json()["excludes_cji"] is True
@@ -62,10 +74,12 @@ def test_get_training_without_persistence_returns_actionable_503(monkeypatch) ->
 def test_get_pio_missing_id_returns_actionable_404(monkeypatch, tmp_path: Path) -> None:
     db_path = tmp_path / "civicsafety-missing.db"
     monkeypatch.setenv("CIVICSAFETY_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}")
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
     _dispose_workpaper_repository()
-    response = client.get("/api/v1/civicsafety/pio-draft/missing")
+    response = client.get("/api/v1/civicsafety/pio-draft/missing", headers=STAFF_HEADERS)
     _dispose_workpaper_repository()
     monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+    monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
 
     assert response.status_code == 404
     assert "POST /api/v1/civicsafety/pio-draft" in response.json()["detail"]["fix"]

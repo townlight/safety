@@ -3,11 +3,13 @@
 import os
 
 from townlight_core import __version__ as CIVICCORE_VERSION
-from fastapi import FastAPI, HTTPException, Response
+from townlight_core.auth import AuthenticatedPrincipal, staff_key_gate
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from civicsafety import __version__
+from civicsafety.agent_ready import mount_safety_agent_ready
 from civicsafety.d20_api import router as d20_router
 from civicsafety.persistence import SafetyWorkpaperRepository, StoredPioDraft, StoredTrainingChecklist
 from civicsafety.pio import draft_public_information_update
@@ -24,6 +26,17 @@ app = FastAPI(
 
 _workpaper_repository: SafetyWorkpaperRepository | None = None
 _workpaper_db_url: str | None = None
+_require_staff_key = staff_key_gate("CIVICSAFETY_STAFF_API_KEY", "X-CivicSafety-Staff-Key")
+
+
+def _require_workpaper_staff(
+    role: str | None = Header(default=None, alias="X-CivicSafety-Role"),
+    staff_key: str | None = Header(default=None, alias="X-CivicSafety-Staff-Key"),
+) -> AuthenticatedPrincipal | None:
+    if _workpaper_database_url() is None:
+        return None
+    return _require_staff_key(role=role, staff_key=staff_key)
+
 
 app.include_router(d20_router)
 
@@ -105,7 +118,10 @@ def policy_answer(request: PolicyQuestionRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/civicsafety/training-checklist")
-def training_checklist(request: TrainingChecklistRequest) -> dict[str, object]:
+def training_checklist(
+    request: TrainingChecklistRequest,
+    _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
+) -> dict[str, object]:
     if _workpaper_database_url() is not None:
         return _stored_training_response(
             _get_workpaper_repository().create_training(
@@ -119,7 +135,10 @@ def training_checklist(request: TrainingChecklistRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/civicsafety/training-checklist/{checklist_id}")
-def get_training_checklist(checklist_id: str) -> dict[str, object]:
+def get_training_checklist(
+    checklist_id: str,
+    _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
+) -> dict[str, object]:
     if _workpaper_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -141,7 +160,10 @@ def get_training_checklist(checklist_id: str) -> dict[str, object]:
 
 
 @app.post("/api/v1/civicsafety/pio-draft")
-def pio_draft(request: PioDraftRequest) -> dict[str, object]:
+def pio_draft(
+    request: PioDraftRequest,
+    _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
+) -> dict[str, object]:
     if _workpaper_database_url() is not None:
         return _stored_pio_response(
             _get_workpaper_repository().create_pio(topic=request.topic, facts=request.facts)
@@ -152,7 +174,10 @@ def pio_draft(request: PioDraftRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/civicsafety/pio-draft/{draft_id}")
-def get_pio_draft(draft_id: str) -> dict[str, object]:
+def get_pio_draft(
+    draft_id: str,
+    _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
+) -> dict[str, object]:
     if _workpaper_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -207,3 +232,6 @@ def _stored_training_response(stored: StoredTrainingChecklist) -> dict[str, obje
 
 def _stored_pio_response(stored: StoredPioDraft) -> dict[str, object]:
     return {**stored.__dict__, "created_at": stored.created_at.isoformat()}
+
+
+mount_safety_agent_ready(app)
