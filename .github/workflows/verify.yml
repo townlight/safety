@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: {python-version: "3.11"}
       - name: Install pinned core dependency
-        run: python -m pip install "git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1"
+        run: python -m pip install "git+https://github.com/townlight/core.git@f55f4f5db382265e22aeda0d3dc0672a2af0e509"
       - run: python -m pip install -e ".[dev]"
       - run: bash scripts/verify-release.sh
 
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: townlight/core
-          ref: 90b54c3c56205173c70246b195e1f9bd1f5bd2a1
+          ref: f55f4f5db382265e22aeda0d3dc0672a2af0e509
           path: .ci-core
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:

@@ -2,14 +2,14 @@
 
 # Townlight Safety Architecture
 
-Unreleased `main` (Townlight Safety 0.1.1) is a deterministic FastAPI module over Townlight Core (`townlight-core==1.3.0.dev6`); the released `v0.1.1` artifacts were built against `civiccore==0.3.0` and predate the D20 slice, workpaper persistence, and the Agent-Ready surface. It provides non-CJIS public-safety administrative support while explicitly avoiding CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, and other high-risk decision surfaces.
+Unreleased `main` (Townlight Safety 0.1.1) is a deterministic FastAPI module over Townlight Core (`townlight-core==1.3.0.dev7`); the released `v0.1.1` artifacts were built against `civiccore==0.3.0` and predate the D20 slice, workpaper persistence, and the Agent-Ready surface. It provides non-CJIS public-safety administrative support while explicitly avoiding CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, and other high-risk decision surfaces.
 
 ![Townlight Safety architecture](architecture-civicsafety.svg)
 
 ```mermaid
 flowchart LR
   Staff["Public-safety administrative staff"] --> API["Townlight Safety FastAPI runtime"]
-  API --> Core["Townlight Core 1.3.0.dev6"]
+  API --> Core["Townlight Core 1.3.0.dev7"]
   API --> Workpapers["Optional persisted training and PIO workpapers"]
   API --> D20["D20 approved public information store"]
   API --> AgentReady["Agent-Ready discovery, policy, MCP, and audit"]

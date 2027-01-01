@@ -41,7 +41,7 @@ def render_public_lookup_page() -> str:
   <section class="panel">
     <h2>Architecture</h2>
     <p><strong>Staff request</strong> -> Townlight Safety deterministic API -> Townlight Core foundation. Sensitive public-safety connectors are future isolated adapters, not v0.1.1 paths.</p>
-    <p>Dependency: <code>townlight-core==1.3.0.dev6</code>. Repo: <a href="https://github.com/townlight/safety">townlight/safety</a>.</p>
+    <p>Dependency: <code>townlight-core==1.3.0.dev7</code>. Repo: <a href="https://github.com/townlight/safety">townlight/safety</a>.</p>
     <p><strong>Agent-Ready Standard v1.0 (unreleased main):</strong> public discovery through <code>/robots.txt</code>, <code>/llms.txt</code>, <code>/api/v1/public/openapi.json</code>, and operator-gated <code>/api/v1/agent/mcp</code>. Persisted training/PIO workpaper routes are human-only gates when a database is configured (<code>CIVICSAFETY_STAFF_API_KEY</code> / <code>X-CivicSafety-Staff-Key</code>), and D20 staff routes require module-side bearer principals (<code>CIVICSAFETY_D20_PRINCIPALS</code>).</p>
   </section>
 </main>

@@ -18,6 +18,6 @@ for file in CONTRIBUTING.md LICENSE LICENSE-CODE LICENSE-DOCS SECURITY.md SUPPOR
     exit 1
   fi
 done
-grep -Fq "townlight-core==1.3.0.dev6" README.md || { echo "VERIFY-DOCS: FAILED README pin"; exit 1; }
-grep -Fq "townlight-core==1.3.0.dev6" USER-MANUAL.md || { echo "VERIFY-DOCS: FAILED USER-MANUAL pin"; exit 1; }
+grep -Fq "townlight-core==1.3.0.dev7" README.md || { echo "VERIFY-DOCS: FAILED README pin"; exit 1; }
+grep -Fq "townlight-core==1.3.0.dev7" USER-MANUAL.md || { echo "VERIFY-DOCS: FAILED USER-MANUAL pin"; exit 1; }
 echo "VERIFY-DOCS: PASSED"
