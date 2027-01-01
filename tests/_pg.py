@@ -16,6 +16,7 @@ import pytest
 import sqlalchemy as sa
 
 PG_URL_ENV = "TOWNLIGHT_SAFETY_TEST_PG_URL"
+PG_REQUIRED_ENV = "TOWNLIGHT_SAFETY_TEST_REQUIRE_PG"
 
 TABLES = (
     "civicsafety_d20_audit_events",
@@ -26,6 +27,19 @@ TABLES = (
     "townlight_core_source_revisions",
     "townlight_core_source_items",
 )
+
+
+def _skip_or_fail(reason: str) -> None:
+    """Skip when no PostgreSQL is available, or fail when CI requires it."""
+    required = os.environ.get(PG_REQUIRED_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if required:
+        pytest.fail(f"{PG_REQUIRED_ENV} is set but {reason}")
+    pytest.skip(reason)
 
 
 @pytest.fixture(scope="session")
@@ -39,18 +53,20 @@ def pg_database():
     try:
         from testcontainers.postgres import PostgresContainer
     except ImportError:
-        pytest.skip(
+        _skip_or_fail(
             f"{PG_URL_ENV} is not set and testcontainers is not installed; set the "
             "variable to a disposable PostgreSQL database or install the dev extras"
         )
+        return
     try:
         container = PostgresContainer("pgvector/pgvector:pg16")
         container.start()
     except Exception as error:  # noqa: BLE001 - any start failure means no Docker
-        pytest.skip(
+        _skip_or_fail(
             f"{PG_URL_ENV} is not set and Docker/testcontainers could not start "
             f"pgvector/pgvector:pg16: {error}"
         )
+        return
     try:
         url = container.get_connection_url()
         _migrate(url)

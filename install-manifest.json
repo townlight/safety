@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "product": "Townlight Safety",
+  "summary": "Non-CJIS public-safety administrative support foundation for Townlight.",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "homepage": "https://townlight.org/products/safety/",
+  "repository": "https://github.com/townlight/safety",
+  "agent_readiness_level": 0,
+  "unreleased_main_level": 3,
+  "platforms": [
+    {
+      "os": "cross-platform",
+      "arch": "any",
+      "install_kind": "source",
+      "download_url": "https://github.com/townlight/safety/releases/download/v0.1.1/civicsafety-0.1.1-py3-none-any.whl",
+      "checksums_url": "https://github.com/townlight/safety/releases/download/v0.1.1/SHA256SUMS.txt",
+      "signature_note": "Three distinct 0.1.1 forms. (1) GitHub release v0.1.1 (2026-04-28) ships civicsafety-0.1.1-py3-none-any.whl (SHA-256 a1666d0aee64f6fcb264eb58ea7258f07e95424dcbc811de624554faf5eae7d5) and civicsafety-0.1.1.tar.gz; it predates the D20 slice, workpaper persistence, staff-key protection, and Agent-Ready files. The v0.1.1 wheel requires civiccore==0.3.0, which is not on PyPI (install it from its pinned git commit first). (2) Townlight for Windows 1.13.0.3 (pinned townlight/safety at ddd525604f1a345eeb11911f142894b25efb62fd) includes the module as an unpublished inspections-preview candidate with the D20 slice and workpaper persistence but without staff-key protection; the Windows build has no standalone installer. (3) Unreleased main adds staff-key protection and the Agent-Ready Level 3 surface; module-side development installs from a source checkout of this repository (git clone https://github.com/townlight/safety.git) with pip.",
+      "silent_install": "python -m pip install \"townlight-core @ git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" -e \".[dev]\"",
+      "headless_bootstrap": "python -m pip install \"townlight-core @ git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" -e \".[dev]\""
+    }
+  ],
+  "health_endpoints": [
+    "/health"
+  ],
+  "doctor_command": null,
+  "public_endpoints": {
+    "robots_txt": "/robots.txt",
+    "llms_txt": "/llms.txt",
+    "openapi_public": "/api/v1/public/openapi.json",
+    "api_base": "/api/v1/public",
+    "mcp_public": null,
+    "mcp_agent": "/api/v1/agent/mcp"
+  },
+  "operator_controls": {
+    "public_agents_default": true,
+    "ai_training_default": false,
+    "delegated_agents_default": false,
+    "token_auth": "scoped-bearer",
+    "policy_endpoints": [
+      "/api/v1/agent/policy"
+    ],
+    "audit_endpoint": "/api/v1/agent/audit"
+  },
+  "human_only_gates": [
+    "Persisted safety workpaper routes (POST /api/v1/civicsafety/training-checklist, GET /api/v1/civicsafety/training-checklist/{checklist_id}, POST /api/v1/civicsafety/pio-draft, GET /api/v1/civicsafety/pio-draft/{draft_id}): agent tokens are blocked on all four; when CIVICSAFETY_WORKPAPER_DB_URL is configured, all four routes require the X-CivicSafety-Staff-Key staff key (CIVICSAFETY_STAFF_API_KEY) with X-CivicSafety-Role: staff",
+    "D20 staff routes (/api/v1/civicsafety/d20/items, /api/v1/civicsafety/d20/items/{identifier}, /api/v1/civicsafety/d20/audit/verify, and their edit, approve, publish, retract, and audit sub-routes): agent tokens blocked; D20 staff identity uses CIVICSAFETY_D20_PRINCIPALS bearer tokens (unset returns 503, missing or unknown token returns 401)",
+    "Agent Access policy, token, and audit administration (/api/v1/agent/policy, /api/v1/agent/tokens, /api/v1/agent/audit); requires the X-CivicSafety-Staff-Key staff key (CIVICSAFETY_STAFF_API_KEY) with X-CivicSafety-Role: staff",
+    "API docs (/openapi.json, /docs, /redoc, /favicon.ico, /docs/oauth2-redirect); agent tokens blocked"
+  ]
+}

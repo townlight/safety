@@ -1,8 +1,11 @@
 """HTTP surface for the D20 Safety slice (approved public information only).
 
-This router is the module-side staff API and public output for D20.  It is not
-wired into the Windows host yet; spine S1 will supply host-injected identity
-and role grants.  Until then the module reads principal records from the
+This router is the module-side staff API and public output for D20.  The
+Windows 1.13.0.3 installer build wires this slice into the host as an
+unpublished ``inspections-preview`` candidate (pinned ``townlight/safety`` at
+``ddd525604f1a345eeb11911f142894b25efb62fd``); spine S1 will supply
+host-injected identity and role grants.  Until then the module reads principal
+records from the
 ``CIVICSAFETY_D20_PRINCIPALS`` JSON environment variable (bearer token ->
 ``{"actor_id", "display_name", "roles"}``); tokens are never logged or echoed.
 
@@ -20,11 +23,12 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.engine import Engine
 
 from townlight_core.source_approval import (
@@ -42,6 +46,7 @@ from civicsafety.d20 import (
     require_audit_reader,
 )
 from civicsafety.d20_pg import SafetyD20PgRepository
+from civicsafety.validation import Utf8Text, validate_utf8_tree
 
 router = APIRouter(prefix="/api/v1/civicsafety/d20", tags=["d20"])
 
@@ -79,10 +84,13 @@ def _d20_storage() -> Any:
         return _d20_repository
     _dispose_d20_repository()
     if db_url:
+        engine = None
         try:
             engine = sa.create_engine(db_url, future=True)
             repository = SafetyD20PgRepository(engine)
         except RuntimeError as exc:
+            if engine is not None:
+                engine.dispose()
             raise HTTPException(
                 status_code=503,
                 detail={
@@ -94,12 +102,32 @@ def _d20_storage() -> Any:
                     "error": str(exc),
                 },
             ) from exc
+        except (sa.exc.SQLAlchemyError, ValueError, ImportError, OSError) as exc:
+            if engine is not None:
+                engine.dispose()
+            raise _d20_storage_unavailable_503() from exc
         _d20_engine = engine
         _d20_repository = repository
     else:
-        _d20_repository = SafetyD20SqliteRepository(sqlite_path)
+        try:
+            _d20_repository = SafetyD20SqliteRepository(sqlite_path)
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            raise _d20_storage_unavailable_503() from exc
     _d20_key = key
     return _d20_repository
+
+
+def _d20_storage_unavailable_503() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "message": "Townlight Safety D20 storage is unavailable.",
+            "fix": (
+                "Check CIVICSAFETY_D20_DB_URL or CIVICSAFETY_D20_SQLITE_PATH and "
+                "database connectivity, then retry."
+            ),
+        },
+    )
 
 
 def _principal_map() -> dict[str, SafetyPrincipal]:
@@ -208,16 +236,28 @@ def _principal(
     return principal
 
 
+MAX_REVISION = 2_147_483_647  # PostgreSQL integer ceiling; SQLite stores signed 64-bit integers.
+
+
 class CreateItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: str
-    topic: str | None = None
-    facts: list[str] | None = None
-    staff_id: str | None = None
-    topics: list[str] | None = None
+    kind: Utf8Text
+    topic: Utf8Text | None = None
+    facts: list[Utf8Text] | None = None
+    staff_id: Utf8Text | None = None
+    topics: list[Utf8Text] | None = None
     statistics: list[dict[str, Any]] | None = None
-    internal_notes: str | None = None
+    internal_notes: Utf8Text | None = None
+
+    @field_validator("statistics")
+    @classmethod
+    def _validate_statistics_utf8(
+        cls, value: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
+        if value is not None:
+            validate_utf8_tree(value)
+        return value
 
     def fields(self) -> dict[str, Any]:
         excluded = {"kind"}
@@ -231,13 +271,22 @@ class CreateItemRequest(BaseModel):
 class EditItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
-    topic: str | None = None
-    facts: list[str] | None = None
-    staff_id: str | None = None
-    topics: list[str] | None = None
+    expected_revision: int = Field(le=MAX_REVISION)
+    topic: Utf8Text | None = None
+    facts: list[Utf8Text] | None = None
+    staff_id: Utf8Text | None = None
+    topics: list[Utf8Text] | None = None
     statistics: list[dict[str, Any]] | None = None
-    internal_notes: str | None = None
+    internal_notes: Utf8Text | None = None
+
+    @field_validator("statistics")
+    @classmethod
+    def _validate_statistics_utf8(
+        cls, value: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
+        if value is not None:
+            validate_utf8_tree(value)
+        return value
 
     def fields(self) -> dict[str, Any]:
         excluded = {"expected_revision"}
@@ -251,24 +300,24 @@ class EditItemRequest(BaseModel):
 class ApproveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
-    expected_sha256: str
+    expected_revision: int = Field(le=MAX_REVISION)
+    expected_sha256: Utf8Text
 
 
 class PublishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
-    expected_sha256: str
-    target_kind: str = "public_release"
-    target_id: str | None = None
+    expected_revision: int = Field(le=MAX_REVISION)
+    expected_sha256: Utf8Text
+    target_kind: Utf8Text = "public_release"
+    target_id: Utf8Text | None = None
 
 
 class RetractRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    revision: int
-    reason: str
+    revision: int = Field(le=MAX_REVISION)
+    reason: Utf8Text
 
 
 def _error(exc: Exception) -> HTTPException:
@@ -342,6 +391,8 @@ def _call(fn: Any) -> Any:
         SourceApprovalError,
     ) as exc:
         raise _error(exc) from exc
+    except (sa.exc.SQLAlchemyError, sqlite3.Error, OSError) as exc:
+        raise _d20_storage_unavailable_503() from exc
 
 
 @router.post("/items", status_code=201)
@@ -365,8 +416,8 @@ def list_items(
 
 @router.get("/items/{identifier}")
 def get_item(
-    identifier: str,
-    revision: int | None = None,
+    identifier: Utf8Text,
+    revision: int | None = Query(default=None, le=MAX_REVISION),
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     principal = _principal(authorization)
@@ -376,7 +427,7 @@ def get_item(
 
 @router.post("/items/{identifier}/edit")
 def edit_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: EditItemRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -391,7 +442,7 @@ def edit_item(
 
 @router.post("/items/{identifier}/approve")
 def approve_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: ApproveRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -409,7 +460,7 @@ def approve_item(
 
 @router.post("/items/{identifier}/publish")
 def publish_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: PublishRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -429,7 +480,7 @@ def publish_item(
 
 @router.post("/items/{identifier}/retract")
 def retract_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: RetractRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -442,7 +493,7 @@ def retract_item(
 
 @router.get("/items/{identifier}/audit")
 def item_audit_trail(
-    identifier: str,
+    identifier: Utf8Text,
     authorization: Annotated[str | None, Header()] = None,
 ) -> list[dict[str, Any]]:
     principal = _principal(authorization)
@@ -473,8 +524,8 @@ def list_public_releases() -> list[dict[str, Any]]:
 
 @router.get("/public/{identifier}")
 def public_release(
-    identifier: str,
-    revision: int | None = None,
+    identifier: Utf8Text,
+    revision: int | None = Query(default=None, le=MAX_REVISION),
 ) -> dict[str, Any]:
     repository = _d20_storage()
     return _call(lambda: repository.public_release(identifier, revision))

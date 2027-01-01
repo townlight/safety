@@ -19,7 +19,7 @@
     </marker>
   </defs>
   <rect width="1100" height="520" fill="url(#bg)"/>
-  <text x="55" y="62" class="text title">Townlight Safety v0.1.0</text>
+  <text x="55" y="62" class="text title">Townlight Safety v0.1.1</text>
   <text x="55" y="94" class="text body">Non-CJIS public-safety administrative support</text>
   <rect x="55" y="140" width="240" height="120" class="box"/>
   <text x="83" y="180" class="text title">Admin staff</text>
@@ -37,11 +37,11 @@
   <rect x="805" y="250" width="240" height="140" class="hard"/>
   <text x="835" y="292" class="text title">CAD / RMS</text>
   <text x="835" y="324" class="text body">Future CJIS-gated design</text>
-  <text x="835" y="350" class="text body">No v0.1.0 integration</text>
+  <text x="835" y="350" class="text body">No v0.1.1 integration</text>
   <line x1="295" y1="200" x2="390" y2="200" class="arrow"/>
   <line x1="710" y1="165" x2="795" y2="157" class="arrow"/>
   <line x1="710" y1="252" x2="795" y2="306" class="arrow" stroke-dasharray="10 8"/>
   <rect x="55" y="340" width="655" height="110" class="hard"/>
-  <text x="85" y="382" class="text title">Hard v0.1.0 Boundaries</text>
+  <text x="85" y="382" class="text title">Hard v0.1.1 Boundaries</text>
   <text x="85" y="414" class="text body">No CJI ingestion, CAD/RMS integration, dispatch, enforcement, investigations, evidence, legal advice, or live LLM calls.</text>
 </svg>
