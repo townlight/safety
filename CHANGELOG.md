@@ -13,12 +13,16 @@
   - PostgreSQL integration tests using `TOWNLIGHT_SAFETY_TEST_PG_URL` or a testcontainers PostgreSQL container, skipping cleanly when neither is available.
 - In Windows 1.13.0.3 the Windows host wires this slice as an unpublished `inspections-preview` candidate with a staff screen in the signed installer build; it has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and Maps (D37), case management, CAD/RMS, dispatch, CJI ingestion, or live LLM/AI calls remain out of scope.
 - ForkCommons Agent-Ready Standard v1.0 surface on unreleased main: `install-manifest.json`, `docs/AGENT-API.md`, `docs/llms.txt`, `/robots.txt`, `/api/v1/public/openapi.json`, and operator-gated `/api/v1/agent/mcp`.
-- Staff-key protection for persisted training-checklist and PIO-draft workpaper routes when `CIVICSAFETY_WORKPAPER_DB_URL` is configured (`CIVICSAFETY_STAFF_API_KEY` with `X-CivicSafety-Staff-Key` and `X-CivicSafety-Role` headers).
+- Staff-key protection for persisted training-checklist and PIO-draft workpaper routes when `CIVICSAFETY_WORKPAPER_DB_URL` is configured (`CIVICSAFETY_STAFF_API_KEY` with `X-CivicSafety-Staff-Key` and `X-CivicSafety-Role` headers) (unreleased `main` only; released `0.1.1` does not protect these writes).
 - Human-only gate metadata for D20 staff routes (`CIVICSAFETY_D20_PRINCIPALS` bearer principals) and the persisted workpaper routes.
 
 ### Changed
 
 - Bumped the Townlight Core pin to `townlight-core==1.3.0.dev6` and raised the FastAPI lower bound to `fastapi>=0.135.0,<1.0.0`.
+- Hardened Agent-Ready middleware to strip odd `root_path` values literally so the public OFF switch and rate limit stay fail-closed; the public policy and rate-limit checks now apply to every public agent read route instead of an allow-list.
+- Install instructions now install the pinned Townlight Core git commit before the editable install (Townlight Core is not published on PyPI).
+- Request text fields (including D20 staff request models and nested statistics) reject unpaired UTF-8 surrogates with 422; empty `CIVICSAFETY_WORKPAPER_DB_URL` is treated as unset; invalid database URLs or database errors on persisted routes return an actionable 503.
+- Clarified that staff-key protection for persisted safety workpaper routes is unreleased `main` only and released `0.1.1` does not protect those writes; updated the architecture diagram to v0.1.1 and split MCP from operator controls in the user-manual diagram.
 - Pinned GitHub Actions in `verify.yml` to commit SHAs and added an `agent-manifest` CI job that validates `install-manifest.json` and runs the Agent-Ready regression tests.
 - Updated README, user manual, architecture docs, landing page, and `AGENTS.md` for the Agent-Ready surface and current Core pin.
 - Removed the hardcoded WindowsApps Python fallback from `scripts/verify-release.sh`.

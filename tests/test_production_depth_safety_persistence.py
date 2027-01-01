@@ -84,3 +84,55 @@ def test_get_pio_missing_id_returns_actionable_404(monkeypatch, tmp_path: Path) 
     assert response.status_code == 404
     assert "POST /api/v1/civicsafety/pio-draft" in response.json()["detail"]["fix"]
     db_path.unlink()
+
+
+def test_empty_workpaper_db_url_is_treated_as_unset(monkeypatch) -> None:
+    monkeypatch.setenv("CIVICSAFETY_WORKPAPER_DB_URL", "")
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
+    _dispose_workpaper_repository()
+
+    stateless = client.post(
+        "/api/v1/civicsafety/training-checklist",
+        json={"staff_id": "staff-1", "topics": ["SOP"]},
+    )
+    training_get = client.get("/api/v1/civicsafety/training-checklist/example")
+    pio_get = client.get("/api/v1/civicsafety/pio-draft/example")
+
+    _dispose_workpaper_repository()
+    monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+    monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
+
+    assert stateless.status_code == 200
+    assert stateless.json()["checklist_id"] is None
+    for response in (training_get, pio_get):
+        assert response.status_code == 503
+        detail = response.json()["detail"]
+        assert detail["message"] == "Townlight Safety workpaper persistence is not configured."
+        assert "Set CIVICSAFETY_WORKPAPER_DB_URL" in detail["fix"]
+
+
+def test_bad_workpaper_db_url_returns_actionable_503(monkeypatch) -> None:
+    monkeypatch.setenv("CIVICSAFETY_WORKPAPER_DB_URL", "not-a-valid-database-url")
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
+    _dispose_workpaper_repository()
+
+    try:
+        post_response = client.post(
+            "/api/v1/civicsafety/training-checklist",
+            headers=STAFF_HEADERS,
+            json={"staff_id": "staff-1", "topics": ["SOP"]},
+        )
+        get_response = client.get(
+            "/api/v1/civicsafety/pio-draft/example",
+            headers=STAFF_HEADERS,
+        )
+    finally:
+        _dispose_workpaper_repository()
+        monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+        monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
+
+    for response in (post_response, get_response):
+        assert response.status_code == 503
+        detail = response.json()["detail"]
+        assert detail["message"] == "Townlight Safety workpaper persistence is unavailable."
+        assert "CIVICSAFETY_WORKPAPER_DB_URL" in detail["fix"]

@@ -13,13 +13,14 @@ It is not a CAD/RMS integration, dispatch tool, enforcement workflow, investigat
 Install:
 
 ```bash
+python -m pip install "git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1"
 python -m pip install -e ".[dev]"
 python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143
 ```
 
-Townlight Safety v0.1.1 is pinned to Townlight Core `townlight-core==1.3.0.dev6`.
+Townlight Safety v0.1.1 is pinned to Townlight Core `townlight-core==1.3.0.dev6`. Townlight Core is not published on PyPI, so install the pinned Core commit from GitHub before the editable install.
 
-Optional workpaper persistence is available with `CIVICSAFETY_WORKPAPER_DB_URL`. Set it to a SQLAlchemy database URL to store generated non-CJI training checklists and PIO drafts for later supervisor/PIO review. If unset, POST endpoints remain stateless and retrieval endpoints return an actionable setup message. When `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes (`POST/GET /api/v1/civicsafety/training-checklist` + `/{checklist_id}`, `POST/GET /api/v1/civicsafety/pio-draft` + `/{draft_id}`) require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`.
+Optional workpaper persistence is available with `CIVICSAFETY_WORKPAPER_DB_URL`. Set it to a SQLAlchemy database URL to store generated non-CJI training checklists and PIO drafts for later supervisor/PIO review. If unset, POST endpoints remain stateless and retrieval endpoints return an actionable setup message. On unreleased `main`, when `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes (`POST/GET /api/v1/civicsafety/training-checklist` + `/{checklist_id}`, `POST/GET /api/v1/civicsafety/pio-draft` + `/{draft_id}`) require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`. Released `0.1.1` does not protect these writes with a staff key.
 
 ## D20 slice
 

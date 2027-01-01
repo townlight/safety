@@ -24,7 +24,7 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.engine import Engine
 
 from townlight_core.source_approval import (
@@ -42,6 +42,7 @@ from civicsafety.d20 import (
     require_audit_reader,
 )
 from civicsafety.d20_pg import SafetyD20PgRepository
+from civicsafety.validation import Utf8Text, validate_utf8_tree
 
 router = APIRouter(prefix="/api/v1/civicsafety/d20", tags=["d20"])
 
@@ -211,13 +212,22 @@ def _principal(
 class CreateItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: str
-    topic: str | None = None
-    facts: list[str] | None = None
-    staff_id: str | None = None
-    topics: list[str] | None = None
+    kind: Utf8Text
+    topic: Utf8Text | None = None
+    facts: list[Utf8Text] | None = None
+    staff_id: Utf8Text | None = None
+    topics: list[Utf8Text] | None = None
     statistics: list[dict[str, Any]] | None = None
-    internal_notes: str | None = None
+    internal_notes: Utf8Text | None = None
+
+    @field_validator("statistics")
+    @classmethod
+    def _validate_statistics_utf8(
+        cls, value: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
+        if value is not None:
+            validate_utf8_tree(value)
+        return value
 
     def fields(self) -> dict[str, Any]:
         excluded = {"kind"}
@@ -232,12 +242,21 @@ class EditItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_revision: int
-    topic: str | None = None
-    facts: list[str] | None = None
-    staff_id: str | None = None
-    topics: list[str] | None = None
+    topic: Utf8Text | None = None
+    facts: list[Utf8Text] | None = None
+    staff_id: Utf8Text | None = None
+    topics: list[Utf8Text] | None = None
     statistics: list[dict[str, Any]] | None = None
-    internal_notes: str | None = None
+    internal_notes: Utf8Text | None = None
+
+    @field_validator("statistics")
+    @classmethod
+    def _validate_statistics_utf8(
+        cls, value: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
+        if value is not None:
+            validate_utf8_tree(value)
+        return value
 
     def fields(self) -> dict[str, Any]:
         excluded = {"expected_revision"}
@@ -252,23 +271,23 @@ class ApproveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_revision: int
-    expected_sha256: str
+    expected_sha256: Utf8Text
 
 
 class PublishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_revision: int
-    expected_sha256: str
-    target_kind: str = "public_release"
-    target_id: str | None = None
+    expected_sha256: Utf8Text
+    target_kind: Utf8Text = "public_release"
+    target_id: Utf8Text | None = None
 
 
 class RetractRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     revision: int
-    reason: str
+    reason: Utf8Text
 
 
 def _error(exc: Exception) -> HTTPException:

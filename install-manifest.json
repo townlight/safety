@@ -14,8 +14,8 @@
       "arch": "any",
       "install_kind": "source",
       "signature_note": "Unpublished inspections-preview candidate included in the signed Windows 1.13.0.3 MSI; no standalone installer or release. Module-side development installs from source with pip.",
-      "silent_install": "python -m pip install -e \".[dev]\"",
-      "headless_bootstrap": "python -m pip install -e \".[dev]\""
+      "silent_install": "python -m pip install \"git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" && python -m pip install -e \".[dev]\"",
+      "headless_bootstrap": "python -m pip install \"git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" && python -m pip install -e \".[dev]\""
     }
   ],
   "health_endpoints": [

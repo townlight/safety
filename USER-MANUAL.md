@@ -13,11 +13,12 @@ Supervisors and PIO staff remain responsible for every answer, checklist, statis
 Install with:
 
 ```bash
+python -m pip install "git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1"
 python -m pip install -e ".[dev]"
 python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143
 ```
 
-Runtime dependency: Townlight Core `townlight-core==1.3.0.dev6`.
+Runtime dependency: Townlight Core `townlight-core==1.3.0.dev6`. Townlight Core is not published on PyPI, so install the pinned Core commit from GitHub before the editable install.
 
 Primary endpoints:
 
@@ -30,7 +31,7 @@ Primary endpoints:
 - `GET /api/v1/civicsafety/pio-draft/{draft_id}` - persisted PIO draft retrieval when configured.
 - `POST /api/v1/civicsafety/public-stats` - aggregate public-statistics summary.
 
-Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores. When `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`. Without the database variable the POST routes remain stateless and public and the GET routes return actionable `503` persistence guidance.
+Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores. On unreleased `main`, when `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`. Without the database variable the POST routes remain stateless and public and the GET routes return actionable `503` persistence guidance. Released `0.1.1` does not protect these writes with a staff key.
 
 ### D20 approved public information slice
 
@@ -73,10 +74,12 @@ Unreleased `main` adds a published discovery surface for automated assistants an
 flowchart LR
   Client["Human visitor or agent client"] --> Discovery["Discovery: /robots.txt, /llms.txt, /api/v1/public/openapi.json"]
   Client --> Public["Public routes: /, /civicsafety, policy-answer, public-stats, d20/public"]
-  Client --> AgentAPI["Operator controls + MCP: /api/v1/agent/*"]
+  Client --> AgentAPI["Operator controls: /api/v1/agent/policy, tokens, audit"]
+  Client --> MCP["MCP: /api/v1/agent/mcp (agent Bearer token)"]
   Discovery --> Policy["AgentAccessStore sidecar policy + rate limit"]
   Public --> Policy
   AgentAPI --> StaffKey["Staff key: CIVICSAFETY_STAFF_API_KEY"]
+  MCP --> Policy
   Public --> Safety["Townlight Safety API"]
   Safety --> Core["Townlight Core 1.3.0.dev6"]
   Safety --> DB["Optional training/PIO workpaper DB"]

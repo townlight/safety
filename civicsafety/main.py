@@ -4,9 +4,12 @@ import os
 
 from townlight_core import __version__ as CIVICCORE_VERSION
 from townlight_core.auth import AuthenticatedPrincipal, staff_key_gate
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, field_validator
 
 from civicsafety import __version__
 from civicsafety.agent_ready import mount_safety_agent_ready
@@ -17,12 +20,23 @@ from civicsafety.policy import SafetyPolicySource, answer_policy_question
 from civicsafety.public_ui import render_public_lookup_page
 from civicsafety.stats import PublicSafetyStatistic, summarize_public_statistics
 from civicsafety.training import build_training_checklist
+from civicsafety.validation import Utf8Text, require_utf8, sanitize_for_json
 
 app = FastAPI(
     title='Townlight Safety',
     version=__version__,
     description='Non-CJIS public-safety administrative support foundation for Townlight.',
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={"detail": sanitize_for_json(jsonable_encoder(exc.errors()))},
+    )
 
 _workpaper_repository: SafetyWorkpaperRepository | None = None
 _workpaper_db_url: str | None = None
@@ -57,22 +71,31 @@ POLICY_SOURCES = [
 
 
 class PolicyQuestionRequest(BaseModel):
-    question: str
+    question: Utf8Text
     includes_cji: bool = False
 
 
 class TrainingChecklistRequest(BaseModel):
-    staff_id: str
-    topics: list[str]
+    staff_id: Utf8Text
+    topics: list[Utf8Text]
 
 
 class PioDraftRequest(BaseModel):
-    topic: str
-    facts: list[str]
+    topic: Utf8Text
+    facts: list[Utf8Text]
 
 
 class PublicStatsRequest(BaseModel):
     statistics: list[PublicSafetyStatistic]
+
+    @field_validator("statistics")
+    @classmethod
+    def _validate_utf8_labels(
+        cls, value: list[PublicSafetyStatistic]
+    ) -> list[PublicSafetyStatistic]:
+        for statistic in value:
+            require_utf8(statistic.label)
+        return value
 
 
 @app.get("/")
@@ -123,12 +146,14 @@ def training_checklist(
     _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
 ) -> dict[str, object]:
     if _workpaper_database_url() is not None:
-        return _stored_training_response(
-            _get_workpaper_repository().create_training(
+        try:
+            stored = _get_workpaper_repository().create_training(
                 staff_id=request.staff_id,
                 topics=request.topics,
             )
-        )
+        except (SQLAlchemyError, OSError) as exc:
+            raise _workpaper_unavailable_503() from exc
+        return _stored_training_response(stored)
     payload = build_training_checklist(request.staff_id, request.topics).__dict__
     payload["checklist_id"] = None
     return payload
@@ -147,7 +172,10 @@ def get_training_checklist(
                 "fix": "Set CIVICSAFETY_WORKPAPER_DB_URL to retrieve persisted training checklists.",
             },
         )
-    stored = _get_workpaper_repository().get_training(checklist_id)
+    try:
+        stored = _get_workpaper_repository().get_training(checklist_id)
+    except (SQLAlchemyError, OSError) as exc:
+        raise _workpaper_unavailable_503() from exc
     if stored is None:
         raise HTTPException(
             status_code=404,
@@ -165,9 +193,13 @@ def pio_draft(
     _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
 ) -> dict[str, object]:
     if _workpaper_database_url() is not None:
-        return _stored_pio_response(
-            _get_workpaper_repository().create_pio(topic=request.topic, facts=request.facts)
-        )
+        try:
+            stored = _get_workpaper_repository().create_pio(
+                topic=request.topic, facts=request.facts
+            )
+        except (SQLAlchemyError, OSError) as exc:
+            raise _workpaper_unavailable_503() from exc
+        return _stored_pio_response(stored)
     payload = draft_public_information_update(request.topic, request.facts).__dict__
     payload["draft_id"] = None
     return payload
@@ -186,7 +218,10 @@ def get_pio_draft(
                 "fix": "Set CIVICSAFETY_WORKPAPER_DB_URL to retrieve persisted PIO drafts.",
             },
         )
-    stored = _get_workpaper_repository().get_pio(draft_id)
+    try:
+        stored = _get_workpaper_repository().get_pio(draft_id)
+    except (SQLAlchemyError, OSError) as exc:
+        raise _workpaper_unavailable_503() from exc
     if stored is None:
         raise HTTPException(
             status_code=404,
@@ -204,7 +239,17 @@ def public_stats(request: PublicStatsRequest) -> dict[str, object]:
 
 
 def _workpaper_database_url() -> str | None:
-    return os.environ.get("CIVICSAFETY_WORKPAPER_DB_URL")
+    return os.environ.get("CIVICSAFETY_WORKPAPER_DB_URL", "").strip() or None
+
+
+def _workpaper_unavailable_503() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "message": "Townlight Safety workpaper persistence is unavailable.",
+            "fix": "Check CIVICSAFETY_WORKPAPER_DB_URL and database connectivity, then retry.",
+        },
+    )
 
 
 def _get_workpaper_repository() -> SafetyWorkpaperRepository:
@@ -214,8 +259,12 @@ def _get_workpaper_repository() -> SafetyWorkpaperRepository:
         raise RuntimeError("CIVICSAFETY_WORKPAPER_DB_URL is not configured.")
     if _workpaper_repository is None or db_url != _workpaper_db_url:
         _dispose_workpaper_repository()
+        try:
+            repository = SafetyWorkpaperRepository(db_url=db_url)
+        except (SQLAlchemyError, ImportError, ValueError, OSError) as exc:
+            raise _workpaper_unavailable_503() from exc
+        _workpaper_repository = repository
         _workpaper_db_url = db_url
-        _workpaper_repository = SafetyWorkpaperRepository(db_url=db_url)
     return _workpaper_repository
 
 

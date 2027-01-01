@@ -22,10 +22,7 @@ from townlight_core.agent_ready import (
     mount_agent_ready,
 )
 from townlight_core.agent_ready.openapi import (
-    DEFAULT_OPENAPI_EXACT,
     DEFAULT_PRIVATE_PREFIXES,
-    DEFAULT_PUBLIC_PREFIXES,
-    matches_public_path,
     strip_root_prefix,
 )
 
@@ -55,9 +52,6 @@ _DISCOVERY_EXACT_PATHS = frozenset(
     }
 )
 _SELF_HANDLED_PATHS = frozenset({"/robots.txt", "/health", "/healthz"})
-_RATE_LIMITED_DISCOVERY_PATHS = frozenset({"/llms.txt", "/api/v1/public/openapi.json"})
-_ALLOWED_EXACT = tuple(dict.fromkeys([*DEFAULT_OPENAPI_EXACT, *PUBLIC_ROUTES]))
-_ALLOWED_PREFIXES = tuple(dict.fromkeys([*DEFAULT_PUBLIC_PREFIXES, *_PUBLIC_PREFIXES]))
 _PERSISTED_PREFIXES = (
     "/api/v1/civicsafety/training-checklist",
     "/api/v1/civicsafety/pio-draft",
@@ -295,16 +289,12 @@ def mount_safety_agent_ready(app: FastAPI) -> AgentAccessStore:
         raw_path = request.scope.get("path") or request.url.path
         root_path = request.scope.get("root_path") or ""
         app_path = _resolve_app_path(raw_path, root_path)
-        if not is_public_agent_read_path(app_path) or app_path in _SELF_HANDLED_PATHS:
-            return await call_next(request)
-        enforce_policy = app_path in _RATE_LIMITED_DISCOVERY_PATHS or matches_public_path(
-            raw_path,
-            allowed_exact=_ALLOWED_EXACT,
-            allowed_prefixes=_ALLOWED_PREFIXES,
-            denied_prefixes=_DENIED_PREFIXES,
-            root_path=root_path,
-        )
-        if not enforce_policy:
+        if (
+            not is_public_agent_read_path(app_path)
+            or app_path in _SELF_HANDLED_PATHS
+            or app_path == AGENT_ROUTES_PREFIX
+            or app_path.startswith(AGENT_ROUTES_PREFIX + "/")
+        ):
             return await call_next(request)
         policy = await run_in_threadpool(store.policy)
         if not policy.public_agents_enabled:
