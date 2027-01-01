@@ -1,8 +1,11 @@
 """HTTP surface for the D20 Safety slice (approved public information only).
 
-This router is the module-side staff API and public output for D20.  It is not
-wired into the Windows host yet; spine S1 will supply host-injected identity
-and role grants.  Until then the module reads principal records from the
+This router is the module-side staff API and public output for D20.  The
+Windows 1.13.0.3 installer build wires this slice into the host as an
+unpublished ``inspections-preview`` candidate (pinned ``townlight/safety`` at
+``ddd525604f1a345eeb11911f142894b25efb62fd``); spine S1 will supply
+host-injected identity and role grants.  Until then the module reads principal
+records from the
 ``CIVICSAFETY_D20_PRINCIPALS`` JSON environment variable (bearer token ->
 ``{"actor_id", "display_name", "roles"}``); tokens are never logged or echoed.
 
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 from typing import Annotated, Any
 
 import sqlalchemy as sa
@@ -80,10 +84,13 @@ def _d20_storage() -> Any:
         return _d20_repository
     _dispose_d20_repository()
     if db_url:
+        engine = None
         try:
             engine = sa.create_engine(db_url, future=True)
             repository = SafetyD20PgRepository(engine)
         except RuntimeError as exc:
+            if engine is not None:
+                engine.dispose()
             raise HTTPException(
                 status_code=503,
                 detail={
@@ -95,12 +102,32 @@ def _d20_storage() -> Any:
                     "error": str(exc),
                 },
             ) from exc
+        except (sa.exc.SQLAlchemyError, ValueError, ImportError, OSError) as exc:
+            if engine is not None:
+                engine.dispose()
+            raise _d20_storage_unavailable_503() from exc
         _d20_engine = engine
         _d20_repository = repository
     else:
-        _d20_repository = SafetyD20SqliteRepository(sqlite_path)
+        try:
+            _d20_repository = SafetyD20SqliteRepository(sqlite_path)
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            raise _d20_storage_unavailable_503() from exc
     _d20_key = key
     return _d20_repository
+
+
+def _d20_storage_unavailable_503() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "message": "Townlight Safety D20 storage is unavailable.",
+            "fix": (
+                "Check CIVICSAFETY_D20_DB_URL or CIVICSAFETY_D20_SQLITE_PATH and "
+                "database connectivity, then retry."
+            ),
+        },
+    )
 
 
 def _principal_map() -> dict[str, SafetyPrincipal]:
@@ -361,6 +388,8 @@ def _call(fn: Any) -> Any:
         SourceApprovalError,
     ) as exc:
         raise _error(exc) from exc
+    except (sa.exc.SQLAlchemyError, sqlite3.Error, OSError) as exc:
+        raise _d20_storage_unavailable_503() from exc
 
 
 @router.post("/items", status_code=201)
@@ -384,7 +413,7 @@ def list_items(
 
 @router.get("/items/{identifier}")
 def get_item(
-    identifier: str,
+    identifier: Utf8Text,
     revision: int | None = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -395,7 +424,7 @@ def get_item(
 
 @router.post("/items/{identifier}/edit")
 def edit_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: EditItemRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -410,7 +439,7 @@ def edit_item(
 
 @router.post("/items/{identifier}/approve")
 def approve_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: ApproveRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -428,7 +457,7 @@ def approve_item(
 
 @router.post("/items/{identifier}/publish")
 def publish_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: PublishRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -448,7 +477,7 @@ def publish_item(
 
 @router.post("/items/{identifier}/retract")
 def retract_item(
-    identifier: str,
+    identifier: Utf8Text,
     body: RetractRequest,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
@@ -461,7 +490,7 @@ def retract_item(
 
 @router.get("/items/{identifier}/audit")
 def item_audit_trail(
-    identifier: str,
+    identifier: Utf8Text,
     authorization: Annotated[str | None, Header()] = None,
 ) -> list[dict[str, Any]]:
     principal = _principal(authorization)
@@ -492,7 +521,7 @@ def list_public_releases() -> list[dict[str, Any]]:
 
 @router.get("/public/{identifier}")
 def public_release(
-    identifier: str,
+    identifier: Utf8Text,
     revision: int | None = None,
 ) -> dict[str, Any]:
     repository = _d20_storage()

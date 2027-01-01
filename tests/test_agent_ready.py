@@ -227,8 +227,25 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert manifest["public_endpoints"]["api_base"] == "/api/v1/public"
     platform = manifest["platforms"][0]
     assert platform["install_kind"] == "source"
-    assert "included in the signed Windows 1.13.0.3 MSI" in platform["signature_note"]
-    assert "no standalone installer or release" in platform["signature_note"]
+    assert platform["download_url"] == (
+        "https://github.com/townlight/safety/releases/download/v0.1.1/"
+        "civicsafety-0.1.1-py3-none-any.whl"
+    )
+    assert platform["checksums_url"] == (
+        "https://github.com/townlight/safety/releases/download/v0.1.1/SHA256SUMS.txt"
+    )
+    assert "GitHub release v0.1.1" in platform["signature_note"]
+    assert (
+        "a1666d0aee64f6fcb264eb58ea7258f07e95424dcbc811de624554faf5eae7d5"
+        in platform["signature_note"]
+    )
+    assert "Windows 1.13.0.3" in platform["signature_note"]
+    assert "no standalone installer" in platform["signature_note"]
+    assert "Unreleased main" in platform["signature_note"]
+    assert "townlight-core @ git+https://github.com/townlight/core.git@" in platform[
+        "silent_install"
+    ]
+    assert platform["silent_install"] == platform["headless_bootstrap"]
     assert "API docs (/openapi.json, /docs, /redoc, /favicon.ico, /docs/oauth2-redirect); agent tokens blocked" in manifest[
         "human_only_gates"
     ]
@@ -564,59 +581,59 @@ def test_persisted_workpaper_routes_require_staff_key_with_database_configured(
         repository = SafetyWorkpaperRepository(db_url=db_url)
         try:
             with repository.engine.begin() as connection:
-                memo_count = connection.execute(
+                training_count = connection.execute(
                     sa.select(sa.func.count()).select_from(training_records)
                 ).scalar_one()
-                hold_count = connection.execute(
+                pio_count = connection.execute(
                     sa.select(sa.func.count()).select_from(pio_records)
                 ).scalar_one()
-            assert memo_count == 0
-            assert hold_count == 0
+            assert training_count == 0
+            assert pio_count == 0
 
-            # A human staff-key POST writes memo and litigation-hold rows.
-            saved_memo = operator_client.post(
+            # A human staff-key POST writes training and PIO workpaper rows.
+            saved_training = operator_client.post(
                 "/api/v1/civicsafety/training-checklist",
                 headers=STAFF_HEADERS,
                 json=TRAINING_PAYLOAD,
             )
-            assert saved_memo.status_code == 200, saved_memo.text
-            checklist_id = saved_memo.json()["checklist_id"]
+            assert saved_training.status_code == 200, saved_training.text
+            checklist_id = saved_training.json()["checklist_id"]
             assert checklist_id
-            fetched_memo = operator_client.get(
+            fetched_training = operator_client.get(
                 f"/api/v1/civicsafety/training-checklist/{checklist_id}",
                 headers=STAFF_HEADERS,
             )
-            assert fetched_memo.status_code == 200
-            assert fetched_memo.json()["excludes_cji"] is True
+            assert fetched_training.status_code == 200
+            assert fetched_training.json()["excludes_cji"] is True
             assert (
                 operator_client.get(f"/api/v1/civicsafety/training-checklist/{checklist_id}").status_code
                 == 403
             )
 
-            saved_hold = operator_client.post(
+            saved_pio = operator_client.post(
                 "/api/v1/civicsafety/pio-draft",
                 headers=STAFF_HEADERS,
                 json=PIO_PAYLOAD,
             )
-            assert saved_hold.status_code == 200, saved_hold.text
-            draft_id = saved_hold.json()["draft_id"]
+            assert saved_pio.status_code == 200, saved_pio.text
+            draft_id = saved_pio.json()["draft_id"]
             assert draft_id
-            fetched_hold = operator_client.get(
+            fetched_pio = operator_client.get(
                 f"/api/v1/civicsafety/pio-draft/{draft_id}",
                 headers=STAFF_HEADERS,
             )
-            assert fetched_hold.status_code == 200
-            assert fetched_hold.json()["public_information_officer_review_required"] is True
+            assert fetched_pio.status_code == 200
+            assert fetched_pio.json()["public_information_officer_review_required"] is True
 
             with repository.engine.begin() as connection:
-                memo_count = connection.execute(
+                training_count = connection.execute(
                     sa.select(sa.func.count()).select_from(training_records)
                 ).scalar_one()
-                hold_count = connection.execute(
+                pio_count = connection.execute(
                     sa.select(sa.func.count()).select_from(pio_records)
                 ).scalar_one()
-            assert memo_count == 1
-            assert hold_count == 1
+            assert training_count == 1
+            assert pio_count == 1
 
             # With public agents OFF, human staff-key POSTs to persisted routes still succeed.
             off = operator_client.put(
@@ -1198,6 +1215,17 @@ def test_broken_utf8_text_returns_422_on_post_routes() -> None:
                 "statistics": [{"label": "\ud800", "count": 1}],
             },
         ),
+        (
+            "/api/v1/civicsafety/d20/items/example/edit",
+            {
+                "expected_revision": 1,
+                "statistics": [{"label": "\ud800", "count": 1}],
+            },
+        ),
+        (
+            "/api/v1/civicsafety/d20/items/example/retract",
+            {"revision": 1, "reason": "\ud800"},
+        ),
     )
     for path, payload in payloads:
         response = client.post(
@@ -1206,3 +1234,138 @@ def test_broken_utf8_text_returns_422_on_post_routes() -> None:
             headers={"Content-Type": "application/json"},
         )
         assert response.status_code == 422, (path, response.text)
+
+
+def test_malformed_json_keys_non_finite_numbers_and_raw_bytes() -> None:
+    client = _client("198.51.100.92")
+    malformed = (
+        ("/api/v1/civicsafety/policy-answer", b'{"\\ud800": 1}'),
+        ("/api/v1/civicsafety/policy-answer", b'{"question": NaN}'),
+        ("/api/v1/civicsafety/policy-answer", b'{"question": Infinity}'),
+        ("/api/v1/civicsafety/policy-answer", b'{"question": -Infinity}'),
+        ("/api/v1/civicsafety/policy-answer", b'{"question": "x", "includes_cji": NaN}'),
+        ("/api/v1/civicsafety/public-stats", b'{"statistics": NaN}'),
+    )
+    for path, body in malformed:
+        response = client.post(
+            path,
+            content=body,
+            headers={"Content-Type": "application/json"},
+        )
+        assert response.status_code == 422, (path, body, response.text)
+        assert response.json()["detail"]
+
+    raw_invalid_utf8 = client.post(
+        "/api/v1/civicsafety/policy-answer",
+        content=b'{"question": "\xff"}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert raw_invalid_utf8.status_code == 400, raw_invalid_utf8.text
+
+
+def test_nul_text_and_path_ids_return_422() -> None:
+    client = _client("198.51.100.93")
+    payloads = (
+        ("/api/v1/civicsafety/policy-answer", {"question": "release\x00policy"}),
+        (
+            "/api/v1/civicsafety/training-checklist",
+            {"staff_id": "staff\x001", "topics": ["SOP"]},
+        ),
+        (
+            "/api/v1/civicsafety/training-checklist",
+            {"staff_id": "staff-1", "topics": ["SOP\x00"]},
+        ),
+        ("/api/v1/civicsafety/pio-draft", {"topic": "road\x00closure", "facts": ["x"]}),
+        ("/api/v1/civicsafety/pio-draft", {"topic": "road closure", "facts": ["x\x00"]}),
+        (
+            "/api/v1/civicsafety/public-stats",
+            {"statistics": [{"label": "calls\x00", "count": 1}]},
+        ),
+        (
+            "/api/v1/civicsafety/d20/items",
+            {"kind": "public_information", "topic": "road\x00closure", "facts": ["x"]},
+        ),
+        (
+            "/api/v1/civicsafety/d20/items",
+            {
+                "kind": "aggregate_statistics",
+                "statistics": [{"label": "calls\x00", "count": 1}],
+            },
+        ),
+        (
+            "/api/v1/civicsafety/d20/items/example/edit",
+            {
+                "expected_revision": 1,
+                "statistics": [{"label": "calls\x00", "count": 1}],
+            },
+        ),
+        (
+            "/api/v1/civicsafety/d20/items/example/retract",
+            {"revision": 1, "reason": "bad\x00reason"},
+        ),
+    )
+    for path, payload in payloads:
+        response = client.post(
+            path,
+            content=json.dumps(payload).encode("ascii"),
+            headers={"Content-Type": "application/json"},
+        )
+        assert response.status_code == 422, (path, response.text)
+
+    for path in (
+        "/api/v1/civicsafety/training-checklist/bad%00id",
+        "/api/v1/civicsafety/pio-draft/bad%00id",
+        "/api/v1/civicsafety/d20/items/bad%00id",
+        "/api/v1/civicsafety/d20/public/bad%00id",
+    ):
+        response = client.get(path)
+        assert response.status_code == 422, (path, response.text)
+
+
+def test_d20_bad_database_url_and_unreachable_postgres_return_503(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CIVICSAFETY_D20_SQLITE_PATH", raising=False)
+    monkeypatch.delenv("CIVICSAFETY_D20_PRINCIPALS", raising=False)
+    _dispose_d20_repository()
+    try:
+        for url in ("not-a-valid-database-url", "postgresql://u:p@127.0.0.1:1/db"):
+            monkeypatch.setenv("CIVICSAFETY_D20_DB_URL", url)
+            _dispose_d20_repository()
+            response = _client("198.51.100.94").get("/api/v1/civicsafety/d20/public")
+            assert response.status_code == 503, (url, response.text)
+            detail = response.json()["detail"]
+            assert detail["message"] == "Townlight Safety D20 storage is unavailable."
+            assert "CIVICSAFETY_D20_DB_URL" in detail["fix"]
+    finally:
+        _dispose_d20_repository()
+        monkeypatch.delenv("CIVICSAFETY_D20_DB_URL", raising=False)
+
+
+def test_d20_sqlite_failure_after_startup_returns_503(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import sqlite3
+
+    from civicsafety.d20 import SafetyD20SqliteRepository
+
+    sqlite_path = tmp_path / "d20-failure.sqlite3"
+    monkeypatch.delenv("CIVICSAFETY_D20_DB_URL", raising=False)
+    monkeypatch.setenv("CIVICSAFETY_D20_SQLITE_PATH", str(sqlite_path))
+    _dispose_d20_repository()
+    try:
+        client = _client("198.51.100.95")
+        assert client.get("/api/v1/civicsafety/d20/public").status_code == 200
+
+        def _fail(*_args: Any, **_kwargs: Any) -> Any:
+            raise sqlite3.OperationalError("disk I/O error")
+
+        monkeypatch.setattr(SafetyD20SqliteRepository, "list_public_releases", _fail)
+        response = client.get("/api/v1/civicsafety/d20/public")
+        assert response.status_code == 503, response.text
+        assert (
+            response.json()["detail"]["message"]
+            == "Townlight Safety D20 storage is unavailable."
+        )
+    finally:
+        _dispose_d20_repository()

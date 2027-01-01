@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
 from civicsafety.main import app, _dispose_workpaper_repository
@@ -117,12 +118,21 @@ def test_bad_workpaper_db_url_returns_actionable_503(monkeypatch) -> None:
     _dispose_workpaper_repository()
 
     try:
-        post_response = client.post(
+        post_training = client.post(
             "/api/v1/civicsafety/training-checklist",
             headers=STAFF_HEADERS,
             json={"staff_id": "staff-1", "topics": ["SOP"]},
         )
-        get_response = client.get(
+        get_training = client.get(
+            "/api/v1/civicsafety/training-checklist/example",
+            headers=STAFF_HEADERS,
+        )
+        post_pio = client.post(
+            "/api/v1/civicsafety/pio-draft",
+            headers=STAFF_HEADERS,
+            json={"topic": "road closure", "facts": ["main street closed"]},
+        )
+        get_pio = client.get(
             "/api/v1/civicsafety/pio-draft/example",
             headers=STAFF_HEADERS,
         )
@@ -131,7 +141,62 @@ def test_bad_workpaper_db_url_returns_actionable_503(monkeypatch) -> None:
         monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
         monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
 
-    for response in (post_response, get_response):
+    for response in (post_training, get_training, post_pio, get_pio):
+        assert response.status_code == 503
+        detail = response.json()["detail"]
+        assert detail["message"] == "Townlight Safety workpaper persistence is unavailable."
+        assert "CIVICSAFETY_WORKPAPER_DB_URL" in detail["fix"]
+
+
+def test_workpaper_database_failure_after_startup_returns_actionable_503(
+    monkeypatch, tmp_path: Path
+) -> None:
+    db_path = tmp_path / "civicsafety-failure.db"
+    monkeypatch.setenv("CIVICSAFETY_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}")
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
+    _dispose_workpaper_repository()
+    started = client.post(
+        "/api/v1/civicsafety/training-checklist",
+        headers=STAFF_HEADERS,
+        json={"staff_id": "staff-1", "topics": ["SOP"]},
+    )
+    assert started.status_code == 200
+
+    def _fail_operational(*_args, **_kwargs):
+        raise sa.exc.OperationalError("SELECT 1", {}, Exception("database unavailable"))
+
+    def _fail_os(*_args, **_kwargs):
+        raise OSError("database file is unavailable")
+
+    monkeypatch.setattr(SafetyWorkpaperRepository, "create_training", _fail_operational)
+    monkeypatch.setattr(SafetyWorkpaperRepository, "get_training", _fail_os)
+    monkeypatch.setattr(SafetyWorkpaperRepository, "create_pio", _fail_operational)
+    monkeypatch.setattr(SafetyWorkpaperRepository, "get_pio", _fail_os)
+    try:
+        post_training = client.post(
+            "/api/v1/civicsafety/training-checklist",
+            headers=STAFF_HEADERS,
+            json={"staff_id": "staff-1", "topics": ["SOP"]},
+        )
+        get_training = client.get(
+            "/api/v1/civicsafety/training-checklist/example",
+            headers=STAFF_HEADERS,
+        )
+        post_pio = client.post(
+            "/api/v1/civicsafety/pio-draft",
+            headers=STAFF_HEADERS,
+            json={"topic": "road closure", "facts": ["main street closed"]},
+        )
+        get_pio = client.get(
+            "/api/v1/civicsafety/pio-draft/example",
+            headers=STAFF_HEADERS,
+        )
+    finally:
+        _dispose_workpaper_repository()
+        monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+        monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")
+
+    for response in (post_training, get_training, post_pio, get_pio):
         assert response.status_code == 503
         detail = response.json()["detail"]
         assert detail["message"] == "Townlight Safety workpaper persistence is unavailable."

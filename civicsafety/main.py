@@ -33,9 +33,13 @@ app = FastAPI(
 async def _validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    encoded = jsonable_encoder(
+        exc.errors(),
+        custom_encoder={bytes: lambda value: value.decode("utf-8", errors="replace")},
+    )
     return JSONResponse(
         status_code=422,
-        content={"detail": sanitize_for_json(jsonable_encoder(exc.errors()))},
+        content={"detail": sanitize_for_json(encoded)},
     )
 
 _workpaper_repository: SafetyWorkpaperRepository | None = None
@@ -161,7 +165,7 @@ def training_checklist(
 
 @app.get("/api/v1/civicsafety/training-checklist/{checklist_id}")
 def get_training_checklist(
-    checklist_id: str,
+    checklist_id: Utf8Text,
     _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
 ) -> dict[str, object]:
     if _workpaper_database_url() is None:
@@ -207,7 +211,7 @@ def pio_draft(
 
 @app.get("/api/v1/civicsafety/pio-draft/{draft_id}")
 def get_pio_draft(
-    draft_id: str,
+    draft_id: Utf8Text,
     _staff: AuthenticatedPrincipal | None = Depends(_require_workpaper_staff),
 ) -> dict[str, object]:
     if _workpaper_database_url() is None:

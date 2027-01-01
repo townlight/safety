@@ -2,7 +2,7 @@
 
 # Townlight Safety Architecture
 
-Townlight Safety v0.1.1 is a deterministic FastAPI module over Townlight Core (`townlight-core==1.3.0.dev6`). It provides non-CJIS public-safety administrative support while explicitly avoiding CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, and other high-risk decision surfaces.
+Unreleased `main` (Townlight Safety 0.1.1) is a deterministic FastAPI module over Townlight Core (`townlight-core==1.3.0.dev6`); the released `v0.1.1` artifacts were built against `civiccore==0.3.0` and predate the D20 slice, workpaper persistence, and the Agent-Ready surface. It provides non-CJIS public-safety administrative support while explicitly avoiding CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, and other high-risk decision surfaces.
 
 ![Townlight Safety architecture](architecture-civicsafety.svg)
 
@@ -22,23 +22,25 @@ flowchart LR
 - Training checklist scaffolds for supervisor review.
 - PIO-reviewed public-information drafts.
 - Aggregate public-statistics summaries.
-- Optional SQLAlchemy workpaper persistence for training/PIO drafts (`CIVICSAFETY_WORKPAPER_DB_URL`) with staff-key protection on all four persisted routes when the database is configured (`CIVICSAFETY_STAFF_API_KEY`, `X-CivicSafety-Staff-Key`, `X-CivicSafety-Role: staff`).
-- D20 slice: approved public information, non-sensitive training records, and reviewed aggregate statistics stored in PostgreSQL (Core `source_approval` scope `safety-d20` plus `civicsafety_d20_*` companion tables) or SQLite, with a SQLite-to-PostgreSQL migrator. Every published revision needs a different named approver bound to its exact revision and SHA-256; self-approval is prohibited; drafts, approval-only revisions, retracted releases, `internal_notes`, and training `staff_id` never appear publicly. Training-record and aggregate-statistics inputs that look like CJI are refused on save with a `CJI is excluded: ...` message and write no record or audit row; this is a conservative refusal rule, not a full CJI classifier. Every state change appends a hash-chained audit event built on `townlight_core.audit`; PostgreSQL rejects UPDATE and DELETE on the Safety audit table and enforces the approval and active-release constraints.
+- Optional SQLAlchemy workpaper persistence for training/PIO drafts (`CIVICSAFETY_WORKPAPER_DB_URL`) with staff-key protection on all four persisted routes when the database is configured (`CIVICSAFETY_STAFF_API_KEY`, `X-CivicSafety-Staff-Key`, `X-CivicSafety-Role: staff`) (unreleased `main` only; the Windows 1.13.0.3 build persists workpapers without staff-key protection, and released `v0.1.1` predates persistence).
+- D20 slice (unreleased `main` and Windows 1.13.0.3 build; not in released `v0.1.1`): approved public information, non-sensitive training records, and reviewed aggregate statistics stored in PostgreSQL (Core `source_approval` scope `safety-d20` plus `civicsafety_d20_*` companion tables) or SQLite, with a SQLite-to-PostgreSQL migrator. Every published revision needs a different named approver bound to its exact revision and SHA-256; self-approval is prohibited; drafts, approval-only revisions, retracted releases, `internal_notes`, and training `staff_id` never appear publicly. Training-record and aggregate-statistics inputs that look like CJI are refused on save with a `CJI is excluded: ...` message and write no record or audit row; this is a conservative refusal rule, not a full CJI classifier. Every state change appends a hash-chained audit event built on `townlight_core.audit`; PostgreSQL rejects UPDATE and DELETE on the Safety audit table and enforces the approval and active-release constraints.
 - Public sample UI and release gates.
 
 ## Agent-Ready Standard v1.0 (Unreleased `main`)
 
-Unreleased `main` mounts the ForkCommons Agent-Ready Standard v1.0 surface at Level 3 (the existing `0.1.1` artifacts predate the Agent-Ready files and are declared Level 0):
+Unreleased `main` mounts the ForkCommons Agent-Ready Standard v1.0 surface at Level 3 (the released `v0.1.1` and Windows 1.13.0.3 artifacts predate the Agent-Ready files and are declared Level 0):
 
 ```mermaid
 flowchart TD
   Request["Incoming HTTP request"] --> HumanGate["Human-only gate: block tl_agent_ tokens on non-public routes"]
-  HumanGate --> PolicyGate["Public policy + rate-limit gate"]
-  PolicyGate --> Discovery["/robots.txt, /llms.txt, /api/v1/public/openapi.json"]
+  Request --> Exempt["/health, /robots.txt: exempt from public policy and rate limit"]
+  HumanGate --> PolicyGate["Public policy + rate-limit gate (discovery and public routes only)"]
+  PolicyGate --> Discovery["/llms.txt, /api/v1/public/openapi.json"]
   PolicyGate --> Public["Public routes: /, /civicsafety, policy-answer, public-stats, d20/public"]
-  PolicyGate --> AgentRoutes["/api/v1/agent/policy, /tokens, /audit, /mcp"]
+  HumanGate --> AgentRoutes["/api/v1/agent/policy, /tokens, /audit, /mcp (skip public policy gate)"]
   AgentRoutes --> Store["AgentAccessStore sidecar (civicsafety.json)"]
   AgentRoutes --> StaffKey["Staff key: CIVICSAFETY_STAFF_API_KEY, X-CivicSafety-Role: staff"]
+  HumanGate --> Workpapers["Persisted workpaper routes: staff key when CIVICSAFETY_WORKPAPER_DB_URL is set"]
   HumanGate --> D20Staff["D20 staff routes: CIVICSAFETY_D20_PRINCIPALS bearer tokens"]
 ```
 

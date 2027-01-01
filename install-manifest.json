@@ -13,9 +13,11 @@
       "os": "cross-platform",
       "arch": "any",
       "install_kind": "source",
-      "signature_note": "Unpublished inspections-preview candidate included in the signed Windows 1.13.0.3 MSI; no standalone installer or release. Module-side development installs from source with pip.",
-      "silent_install": "python -m pip install \"git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" && python -m pip install -e \".[dev]\"",
-      "headless_bootstrap": "python -m pip install \"git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" && python -m pip install -e \".[dev]\""
+      "download_url": "https://github.com/townlight/safety/releases/download/v0.1.1/civicsafety-0.1.1-py3-none-any.whl",
+      "checksums_url": "https://github.com/townlight/safety/releases/download/v0.1.1/SHA256SUMS.txt",
+      "signature_note": "Three distinct 0.1.1 forms. (1) GitHub release v0.1.1 (2026-04-28) ships civicsafety-0.1.1-py3-none-any.whl (SHA-256 a1666d0aee64f6fcb264eb58ea7258f07e95424dcbc811de624554faf5eae7d5) and civicsafety-0.1.1.tar.gz; it predates the D20 slice, workpaper persistence, staff-key protection, and Agent-Ready files. (2) Townlight for Windows 1.13.0.3 (pinned townlight/safety at ddd525604f1a345eeb11911f142894b25efb62fd) includes the module as an unpublished inspections-preview candidate with the D20 slice and workpaper persistence but without staff-key protection; the Windows build has no standalone installer. (3) Unreleased main (this PR) adds staff-key protection and the Agent-Ready Level 3 surface; module-side development installs from source with pip.",
+      "silent_install": "python -m pip install \"townlight-core @ git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" -e \".[dev]\"",
+      "headless_bootstrap": "python -m pip install \"townlight-core @ git+https://github.com/townlight/core.git@90b54c3c56205173c70246b195e1f9bd1f5bd2a1\" -e \".[dev]\""
     }
   ],
   "health_endpoints": [

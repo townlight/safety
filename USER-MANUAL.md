@@ -4,7 +4,7 @@
 
 ## Non-Technical Staff
 
-Townlight Safety helps public-safety administrative staff prepare cited non-CJIS policy/SOP answers, build training checklists, draft PIO updates, summarize aggregate public statistics, and optionally save training/PIO workpapers for later supervisor review.
+Townlight Safety helps public-safety administrative staff prepare cited non-CJIS policy/SOP answers, build training checklists, draft PIO updates, summarize aggregate public statistics, and optionally save training/PIO workpapers for later supervisor review (saving workpapers is unreleased `main` only; the released `v0.1.1` artifacts predate workpaper persistence).
 
 Supervisors and PIO staff remain responsible for every answer, checklist, statistic, and public draft. Townlight Safety does not ingest CJI, connect to CAD/RMS, support dispatch, investigate cases, drive enforcement, manage evidence, provide legal advice, or replace public-safety systems of record.
 
@@ -18,7 +18,7 @@ python -m pip install -e ".[dev]"
 python -m uvicorn civicsafety.main:app --host 127.0.0.1 --port 8143
 ```
 
-Runtime dependency: Townlight Core `townlight-core==1.3.0.dev6`. Townlight Core is not published on PyPI, so install the pinned Core commit from GitHub before the editable install.
+Runtime dependency on unreleased `main`: Townlight Core `townlight-core==1.3.0.dev6`; the released `v0.1.1` wheel was built against `civiccore==0.3.0`. Townlight Core is not published on PyPI, so install the pinned Core commit from GitHub before the editable install.
 
 Primary endpoints:
 
@@ -31,7 +31,7 @@ Primary endpoints:
 - `GET /api/v1/civicsafety/pio-draft/{draft_id}` - persisted PIO draft retrieval when configured.
 - `POST /api/v1/civicsafety/public-stats` - aggregate public-statistics summary.
 
-Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores. On unreleased `main`, when `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`. Without the database variable the POST routes remain stateless and public and the GET routes return actionable `503` persistence guidance. Released `0.1.1` does not protect these writes with a staff key.
+Optional persistence is controlled by `CIVICSAFETY_WORKPAPER_DB_URL`. Store only non-CJI administrative training/PIO workpapers. Do not point this module at CAD/RMS, dispatch, evidence, or investigative data stores. On unreleased `main`, when `CIVICSAFETY_WORKPAPER_DB_URL` is configured, all four persisted routes require the staff key (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY`) with `X-CivicSafety-Role: staff`; an unconfigured staff key returns `503`, and a missing/wrong role or key returns `403`. Without the database variable the POST routes remain stateless and public and the GET routes return actionable `503` persistence guidance. The released `v0.1.1` artifacts predate workpaper persistence, and the Windows 1.13.0.3 build does not protect these writes with a staff key; staff-key protection is unreleased `main` only.
 
 ### D20 approved public information slice
 
@@ -52,7 +52,7 @@ Storage and identity are environment variables:
 - `CIVICSAFETY_D20_SQLITE_PATH` - local SQLite D20 store used when no PostgreSQL URL is set. `civicsafety.migrate_sqlite_to_pg.migrate(sqlite_path, engine)` copies it into PostgreSQL idempotently.
 - `CIVICSAFETY_D20_PRINCIPALS` - JSON object mapping bearer tokens to `{"actor_id", "display_name", "roles"}` for module-side staff auth until spine S1 injects host identity. Unset means staff routes return an actionable 503; missing or unknown tokens return 401; tokens are never logged.
 
-In Windows 1.13.0.3 this slice is wired into the `inspections-preview` build of the signed Windows installer as an unpublished candidate, with a staff screen in the Windows host. It is not in Windows 1.13.0.2, has no standalone installer or release, and Safety backup and restore proof on the installed product is pending. It is not police records, and it does not add CJI, CAD/RMS, dispatch, case management, Maps (D37), or live LLM/AI calls.
+In Windows 1.13.0.3 this slice is wired into the `inspections-preview` build of the signed Windows installer as an unpublished candidate, with a staff screen in the Windows host. It is not in Windows 1.13.0.2, the Windows build has no standalone installer, and the released `v0.1.1` predates the D20 slice; Safety backup and restore proof on the installed product is pending. It is not police records, and it does not add CJI, CAD/RMS, dispatch, case management, Maps (D37), or live LLM/AI calls.
 
 ## Agent-Ready Access (Unreleased `main`)
 
@@ -100,4 +100,4 @@ flowchart LR
   API -. excluded .-> External["CJI, CAD/RMS, dispatch, investigations, evidence, live LLM calls"]
 ```
 
-Townlight Safety is a module on top of Townlight Core. v0.1.1 is deterministic and local with optional workpaper persistence: no CJI ingestion, CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, legal advice, live LLM calls, or connector runtime is shipped.
+Townlight Safety is a module on top of Townlight Core. Unreleased `main` (version 0.1.1) is deterministic and local with optional workpaper persistence; the released `v0.1.1` artifacts predate workpaper persistence, the D20 slice, and the Agent-Ready surface. No CJI ingestion, CAD/RMS integration, dispatch, enforcement, investigations, evidence workflows, legal advice, live LLM calls, or connector runtime is shipped.
