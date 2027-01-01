@@ -242,9 +242,13 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "Windows 1.13.0.3" in platform["signature_note"]
     assert "no standalone installer" in platform["signature_note"]
     assert "Unreleased main" in platform["signature_note"]
+    assert "(this PR)" not in platform["signature_note"]
+    assert "civiccore==0.3.0" in platform["signature_note"]
+    assert "source checkout" in platform["signature_note"]
     assert "townlight-core @ git+https://github.com/townlight/core.git@" in platform[
         "silent_install"
     ]
+    assert "source checkout" in platform["silent_install"]
     assert platform["silent_install"] == platform["headless_bootstrap"]
     assert "API docs (/openapi.json, /docs, /redoc, /favicon.ico, /docs/oauth2-redirect); agent tokens blocked" in manifest[
         "human_only_gates"

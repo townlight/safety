@@ -27,8 +27,8 @@ import sqlite3
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, ConfigDict, field_validator
+from fastapi import APIRouter, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.engine import Engine
 
 from townlight_core.source_approval import (
@@ -236,6 +236,9 @@ def _principal(
     return principal
 
 
+MAX_REVISION = 2_147_483_647  # PostgreSQL integer ceiling; SQLite stores signed 64-bit integers.
+
+
 class CreateItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -268,7 +271,7 @@ class CreateItemRequest(BaseModel):
 class EditItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
+    expected_revision: int = Field(le=MAX_REVISION)
     topic: Utf8Text | None = None
     facts: list[Utf8Text] | None = None
     staff_id: Utf8Text | None = None
@@ -297,14 +300,14 @@ class EditItemRequest(BaseModel):
 class ApproveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
+    expected_revision: int = Field(le=MAX_REVISION)
     expected_sha256: Utf8Text
 
 
 class PublishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int
+    expected_revision: int = Field(le=MAX_REVISION)
     expected_sha256: Utf8Text
     target_kind: Utf8Text = "public_release"
     target_id: Utf8Text | None = None
@@ -313,7 +316,7 @@ class PublishRequest(BaseModel):
 class RetractRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    revision: int
+    revision: int = Field(le=MAX_REVISION)
     reason: Utf8Text
 
 
@@ -414,7 +417,7 @@ def list_items(
 @router.get("/items/{identifier}")
 def get_item(
     identifier: Utf8Text,
-    revision: int | None = None,
+    revision: int | None = Query(default=None, le=MAX_REVISION),
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     principal = _principal(authorization)
@@ -522,7 +525,7 @@ def list_public_releases() -> list[dict[str, Any]]:
 @router.get("/public/{identifier}")
 def public_release(
     identifier: Utf8Text,
-    revision: int | None = None,
+    revision: int | None = Query(default=None, le=MAX_REVISION),
 ) -> dict[str, Any]:
     repository = _d20_storage()
     return _call(lambda: repository.public_release(identifier, revision))

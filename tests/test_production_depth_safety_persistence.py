@@ -201,3 +201,33 @@ def test_workpaper_database_failure_after_startup_returns_actionable_503(
         detail = response.json()["detail"]
         assert detail["message"] == "Townlight Safety workpaper persistence is unavailable."
         assert "CIVICSAFETY_WORKPAPER_DB_URL" in detail["fix"]
+
+
+def test_persisted_workpaper_text_over_255_characters_returns_422(
+    monkeypatch, tmp_path: Path
+) -> None:
+    db_path = tmp_path / "civicsafety-long-text.db"
+    monkeypatch.setenv(
+        "CIVICSAFETY_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}"
+    )
+    monkeypatch.setenv("CIVICSAFETY_STAFF_API_KEY", "test-only-key")
+    _dispose_workpaper_repository()
+    try:
+        long_text = "x" * 300
+        training = client.post(
+            "/api/v1/civicsafety/training-checklist",
+            headers=STAFF_HEADERS,
+            json={"staff_id": long_text, "topics": ["SOP"]},
+        )
+        assert training.status_code == 422, training.text
+        draft = client.post(
+            "/api/v1/civicsafety/pio-draft",
+            headers=STAFF_HEADERS,
+            json={"topic": long_text, "facts": ["main street closed"]},
+        )
+        assert draft.status_code == 422, draft.text
+        assert not db_path.exists()
+    finally:
+        _dispose_workpaper_repository()
+        monkeypatch.delenv("CIVICSAFETY_WORKPAPER_DB_URL")
+        monkeypatch.delenv("CIVICSAFETY_STAFF_API_KEY")

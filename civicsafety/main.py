@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from civicsafety import __version__
 from civicsafety.agent_ready import mount_safety_agent_ready
@@ -80,12 +80,12 @@ class PolicyQuestionRequest(BaseModel):
 
 
 class TrainingChecklistRequest(BaseModel):
-    staff_id: Utf8Text
+    staff_id: Utf8Text = Field(max_length=255)
     topics: list[Utf8Text]
 
 
 class PioDraftRequest(BaseModel):
-    topic: Utf8Text
+    topic: Utf8Text = Field(max_length=255)
     facts: list[Utf8Text]
 
 

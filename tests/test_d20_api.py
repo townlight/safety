@@ -477,3 +477,49 @@ def test_d20_validation_and_role_errors(d20_env) -> None:
     ).json()
     assert stats["status"] == "draft"
     assert "SECRET-STATS-NOTE" not in json.dumps(stats["public"])
+
+
+def test_d20_oversized_revision_returns_422(d20_env) -> None:
+    huge = 10**25
+    created = client.post(
+        "/api/v1/civicsafety/d20/items",
+        json=PUBLIC_INFORMATION,
+        headers=_auth("tok-staff"),
+    )
+    assert created.status_code == 201, created.text
+    identifier = created.json()["id"]
+
+    public = client.get(
+        f"/api/v1/civicsafety/d20/public/{identifier}", params={"revision": huge}
+    )
+    assert public.status_code == 422, public.text
+    staff = client.get(
+        f"/api/v1/civicsafety/d20/items/{identifier}",
+        params={"revision": huge},
+        headers=_auth("tok-staff"),
+    )
+    assert staff.status_code == 422, staff.text
+    for path, payload, token in (
+        (
+            f"/api/v1/civicsafety/d20/items/{identifier}/edit",
+            {"expected_revision": huge, "topic": "Updated"},
+            "tok-staff",
+        ),
+        (
+            f"/api/v1/civicsafety/d20/items/{identifier}/approve",
+            {"expected_revision": huge, "expected_sha256": "0" * 64},
+            "tok-clerk",
+        ),
+        (
+            f"/api/v1/civicsafety/d20/items/{identifier}/publish",
+            {"expected_revision": huge, "expected_sha256": "0" * 64},
+            "tok-clerk",
+        ),
+        (
+            f"/api/v1/civicsafety/d20/items/{identifier}/retract",
+            {"revision": huge, "reason": "test"},
+            "tok-clerk",
+        ),
+    ):
+        response = client.post(path, json=payload, headers=_auth(token))
+        assert response.status_code == 422, (path, response.text)

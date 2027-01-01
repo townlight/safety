@@ -4,7 +4,7 @@
 
 ## Non-Technical Staff
 
-Townlight Safety helps public-safety administrative staff prepare cited non-CJIS policy/SOP answers, build training checklists, draft PIO updates, summarize aggregate public statistics, and optionally save training/PIO workpapers for later supervisor review (saving workpapers is unreleased `main` only; the released `v0.1.1` artifacts predate workpaper persistence).
+Townlight Safety helps public-safety administrative staff prepare cited non-CJIS policy/SOP answers, build training checklists, draft PIO updates, summarize aggregate public statistics, and optionally save training/PIO workpapers for later supervisor review (saving workpapers is available in the Windows 1.13.0.3 `inspections-preview` candidate without staff-key protection, and on unreleased `main` behind the staff key; the released `v0.1.1` artifacts predate workpaper persistence).
 
 Supervisors and PIO staff remain responsible for every answer, checklist, statistic, and public draft. Townlight Safety does not ingest CJI, connect to CAD/RMS, support dispatch, investigate cases, drive enforcement, manage evidence, provide legal advice, or replace public-safety systems of record.
 
