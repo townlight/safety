@@ -3,7 +3,7 @@
 Townlight Safety implements the [ForkCommons Agent-Ready Standard v1.0](https://github.com/forkcommons/.github/blob/main/docs/AGENT-READY-STANDARD.md).
 
 - **Released `v0.1.1` and Windows 1.13.0.3 candidate:** Level 0. The GitHub release [`v0.1.1`](https://github.com/townlight/safety/releases/tag/v0.1.1) (2026-04-28, wheel and sdist) predates the D20 slice, workpaper persistence, staff-key protection, and Agent-Ready files. Townlight Safety 0.1.1 is also an unpublished `inspections-preview` candidate included in the signed Windows 1.13.0.3 MSI (no standalone installer; D20 and workpaper persistence without staff-key protection). Neither has the Agent-Ready surface, so `install-manifest.json` declares `agent_readiness_level: 0`.
-- **Unreleased `main` (Townlight Safety 0.1.1 + Townlight Core 1.3.0.dev6):** Level 3. Adds runtime discovery endpoints (`/robots.txt`, `/llms.txt`, `/api/v1/public/openapi.json`), operator-managed public-agent policy and rate limits, scoped delegated Bearer tokens, the `POST /api/v1/agent/mcp` JSON-RPC endpoint, and the persisted agent audit log.
+- **Unreleased `main` (Townlight Safety 0.1.1 + Townlight Core 1.3.0.dev7):** Level 3. Adds runtime discovery endpoints (`/robots.txt`, `/llms.txt`, `/api/v1/public/openapi.json`), operator-managed public-agent policy and rate limits, scoped delegated Bearer tokens, the `POST /api/v1/agent/mcp` JSON-RPC endpoint, and the persisted agent audit log.
 
 > **Operator control surface status on unreleased `main`:** The Level 3 operator controls are exposed as authenticated operator API routes (`/api/v1/agent/policy`, `/api/v1/agent/tokens`, `DELETE /api/v1/agent/tokens/{id}`, `/api/v1/agent/audit`) secured by the staff-key contract (`X-CivicSafety-Staff-Key` matching `CIVICSAFETY_STAFF_API_KEY` plus `X-CivicSafety-Role: staff`; unconfigured staff key returns `503`, wrong role or missing/invalid staff key returns `403`). A dedicated Agent Access UI panel or CLI command is pending; the API routes are the complete control surface today.
 
@@ -25,7 +25,7 @@ Behind a reverse proxy, start the app with uvicorn `--proxy-headers --forwarded-
 
 | Method & Path | Purpose |
 | :--- | :--- |
-| `GET /health` | JSON liveness probe (`{"status":"ok","service":"civicsafety","version":"0.1.1","civiccore_version":"1.3.0.dev6"}`); always available |
+| `GET /health` | JSON liveness probe (`{"status":"ok","service":"civicsafety","version":"0.1.1","civiccore_version":"1.3.0.dev7"}`); always available |
 | `GET /robots.txt` | Crawler rules with `Content-Signal` matching active policy and `Allow` before `Disallow`; always available |
 | `GET /llms.txt` | Plain-Markdown overview, public routes, operator controls, and human-only gates (`403 public_agents_disabled` when off) |
 | `GET /api/v1/public/openapi.json` | Filtered OpenAPI 3.1 schema containing only public GET routes, with security schemes and requirements stripped (`403` when off) |
