@@ -26,8 +26,8 @@
 - Request validation errors now sanitize dictionary keys and replace non-finite floats (`NaN`, `Infinity`) with text, so malformed JSON such as `{"\ud800": 1}` and `{"question": NaN}` returns 422 instead of 500; raw invalid UTF-8 request bodies return 400.
 - Text fields and path IDs reject NUL (`\x00`) characters with 422.
 - D20 revision numbers above the PostgreSQL integer ceiling (`2147483647`) are refused with 422 instead of a SQLite overflow 500 on public get, staff get, edit, approve, publish, and retract.
-- Persisted training-checklist `staff_id` and PIO-draft `topic` longer than 255 characters are refused with 422 instead of a PostgreSQL truncation 503.
-- Corrected docs and manifest wording: workpaper persistence exists in the Windows 1.13.0.3 `inspections-preview` candidate (without staff-key protection) and on unreleased `main` (behind the staff key); the manifest notes the `v0.1.1` wheel's `civiccore==0.3.0` requirement and that the source-checkout install commands run from a clone of this repository.
+- Training-checklist `staff_id` and PIO-draft `topic` longer than 255 characters are refused with 422 instead of a PostgreSQL truncation 503 (whether or not workpaper persistence is configured).
+- Corrected docs and manifest wording: workpaper persistence exists in the Windows 1.13.0.3 `inspections-preview` candidate (without staff-key protection) and on unreleased `main` (behind the staff key); the manifest notes the `v0.1.1` wheel's `civiccore==0.3.0` requirement and describes a source-checkout install in `signature_note` while keeping the install commands directly runnable.
 - D20 storage failures (invalid database URL, unreachable PostgreSQL, SQLite errors) return an actionable 503 instead of 500.
 - PostgreSQL D20 tests fail instead of silently skipping in CI when `TOWNLIGHT_SAFETY_TEST_REQUIRE_PG=1`.
 - `install-manifest.json` and docs now name the three distinct `0.1.1` forms (GitHub release `v0.1.1`, Windows 1.13.0.3 unpublished candidate, unreleased `main`) and record the `v0.1.1` release download URL and checksum.

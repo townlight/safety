@@ -248,7 +248,8 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "townlight-core @ git+https://github.com/townlight/core.git@" in platform[
         "silent_install"
     ]
-    assert "source checkout" in platform["silent_install"]
+    assert platform["silent_install"].startswith("python -m pip install")
+    assert platform["headless_bootstrap"].startswith("python -m pip install")
     assert platform["silent_install"] == platform["headless_bootstrap"]
     assert "API docs (/openapi.json, /docs, /redoc, /favicon.ico, /docs/oauth2-redirect); agent tokens blocked" in manifest[
         "human_only_gates"
